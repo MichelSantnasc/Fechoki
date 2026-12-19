@@ -510,8 +510,12 @@ function coletar(){
 }
 
 /* ===== documento ===== */
-function docHTML(d,numero){
+function docHTML(d,numero,largura){
   const c=d.campos,cor=c.cor||'#059669';
+  const compacto=(largura||794)<560;
+  const pad=compacto?20:34, tituloPx=compacto?23:34, nomePx=compacto?17:21, totalPx=compacto?21:26;
+  const cols=compacto?'1fr 32px 70px 76px':'1fr 52px 96px 104px';
+  const gapCols=compacto?6:10, padLinha=compacto?'11px 10px':'12px 14px';
   const hoje=new Date().toLocaleDateString('pt-BR');
   const validade=parseInt(c.validade)||15;
   const vence=new Date(Date.now()+validade*864e5).toLocaleDateString('pt-BR');
@@ -522,30 +526,30 @@ function docHTML(d,numero){
       <div style="border-top:1px solid #CBD5E1;width:220px;margin:2px auto 0;padding-top:5px;font-size:12px;color:#64748B">${esc(c.prof_nome||'')}</div>
     </div>`:'';
   const cabecalho=(titulo,extra)=>`
-    <div style="padding:30px 34px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:18px">
+    <div style="padding:${compacto?22:30}px ${pad}px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:${compacto?10:18}px">
       <div style="display:flex;gap:13px;align-items:center;min-width:0">
         ${logoProf?`<img src="${logoProf}" style="width:54px;height:54px;border-radius:50%;object-fit:cover;flex-shrink:0">`:''}
         <div style="min-width:0">
-          <p class="logo" style="font-size:21px;line-height:1.1;margin:0;color:#0F172A">${esc(c.prof_nome||'Seu nome')}</p>
+          <p class="logo" style="font-size:${nomePx}px;line-height:1.1;margin:0;color:#0F172A">${esc(c.prof_nome||'Seu nome')}</p>
           <p style="font-size:12px;color:#64748B;margin:3px 0 0">${esc(c.prof_profissao||'Profissional autônomo')}</p>
           <p style="font-size:12px;color:#94A3B8;margin:2px 0 0">${[c.prof_zap,c.prof_cidade].filter(Boolean).map(esc).join(' · ')}</p>
         </div>
       </div>
       <div style="text-align:right;flex-shrink:0">
-        <p class="logo" style="font-size:34px;line-height:1;margin:0;color:${cor};letter-spacing:.02em">${titulo}</p>
+        <p class="logo" style="font-size:${tituloPx}px;line-height:1;margin:0;color:${cor};letter-spacing:.02em">${titulo}</p>
         <p style="font-size:12px;color:#64748B;margin:7px 0 0">Nº ${String(numero).padStart(4,'0')} · ${hoje}${extra}</p>
       </div>
     </div>
-    <div style="height:4px;background:${cor};border-radius:99px;margin:20px 34px 0"></div>`;
+    <div style="height:4px;background:${cor};border-radius:99px;margin:${compacto?16:20}px ${pad}px 0"></div>`;
   const rodape=`
-    <div style="margin:30px 34px 0;padding:14px 0 24px;border-top:1px solid #F1F5F9;display:flex;justify-content:space-between;gap:12px">
+    <div style="margin:30px ${pad}px 0;padding:14px 0 24px;border-top:1px solid #F1F5F9;display:flex;justify-content:space-between;gap:12px">
       <p style="font-size:11px;color:#94A3B8;margin:0">Gerado com <b style="color:${cor}">OrçaFácil</b></p>
       <p style="font-size:11px;color:#94A3B8;margin:0">${esc(c.prof_nome||'')} · Nº ${String(numero).padStart(4,'0')}</p>
     </div>`;
 
   if(c.tipo==='recibo'){
     return cabecalho('RECIBO','')+`
-    <div style="padding:26px 34px 0">
+    <div style="padding:26px ${pad}px 0">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
         <div><p style="${rotulo}">Recebido de</p>
           <p style="font-weight:800;font-size:17px;margin:4px 0 0;color:#0F172A">${esc(c.cli_nome||'Nome do cliente')}</p></div>
@@ -556,12 +560,12 @@ function docHTML(d,numero){
         Referente a <b style="color:#0F172A">${esc(c.recibo_ref||c.titulo||'serviço prestado')}</b>,
         pago via <b style="color:#0F172A">${esc(c.recibo_forma||'Pix')}</b>.</p>
       <div style="display:flex;justify-content:flex-end;margin-top:26px">
-        <div style="position:relative;width:62%;min-width:240px">
+        <div style="position:relative;width:${compacto?100:62}%;min-width:${compacto?0:240}px">
           <span style="position:absolute;left:-14px;top:-16px;transform:rotate(-7deg);border:2.5px solid ${cor};color:${cor};
             font-weight:800;letter-spacing:.14em;font-size:14px;border-radius:9px;padding:4px 13px;background:rgba(255,255,255,.85)">PAGO</span>
           <div style="background:${cor};color:#fff;border-radius:16px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center">
             <span style="font-weight:800;letter-spacing:.06em;font-size:13px">VALOR RECEBIDO</span>
-            <span style="font-size:26px;font-weight:800;letter-spacing:-.02em">${moeda(d.total)}</span>
+            <span style="font-size:${totalPx}px;font-weight:800;letter-spacing:-.02em">${moeda(d.total)}</span>
           </div>
           <p style="font-size:12px;color:#64748B;text-align:right;margin:8px 2px 0">(${esc(valorExtenso(d.total))})</p>
         </div>
@@ -572,7 +576,7 @@ function docHTML(d,numero){
   }
 
   const linhas=d.itens.length?d.itens.map(i=>`
-    <div style="display:grid;grid-template-columns:1fr 52px 96px 104px;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid #EEF2F7">
+    <div style="display:grid;grid-template-columns:${cols};gap:${gapCols}px;align-items:center;padding:${padLinha};border-bottom:1px solid #EEF2F7">
       <p style="font-weight:600;font-size:14px;margin:0;color:#0F172A">${esc(i.desc||'Item')}</p>
       <p style="font-size:13px;color:#64748B;text-align:center;margin:0">${i.qtd}</p>
       <p style="font-size:13px;color:#64748B;text-align:right;margin:0">${moeda(i.valor)}</p>
@@ -581,13 +585,13 @@ function docHTML(d,numero){
     :'<p style="font-size:14px;color:#94A3B8;padding:16px 14px;margin:0">Adicione os itens do serviço...</p>';
 
   return cabecalho('ORÇAMENTO',` · válido até ${vence}`)+`
-  <div style="padding:24px 34px 0">
+  <div style="padding:24px ${pad}px 0">
     <p style="${rotulo}">Cliente</p>
     <p style="font-weight:800;font-size:19px;margin:4px 0 0;color:#0F172A">${esc(c.cli_nome||'Nome do cliente')}</p>
     <p style="color:${cor};font-weight:700;font-size:15px;margin:7px 0 0">${esc(c.titulo||'Serviço a realizar')}</p>
 
     <div style="margin-top:22px;border:1px solid #EEF2F7;border-radius:18px;overflow:hidden">
-      <div style="display:grid;grid-template-columns:1fr 52px 96px 104px;gap:10px;padding:11px 14px;background:${cor}14">
+      <div style="display:grid;grid-template-columns:${cols};gap:${gapCols}px;padding:${compacto?'10px':'11px 14px'};background:${cor}14">
         <p style="${rotulo};color:${cor}">Descrição</p>
         <p style="${rotulo};color:${cor};text-align:center">Qtd</p>
         <p style="${rotulo};color:${cor};text-align:right">Valor</p>
@@ -596,7 +600,7 @@ function docHTML(d,numero){
       ${linhas}
     </div>
 
-    <div style="display:grid;grid-template-columns:1fr 46%;gap:22px;margin-top:24px;align-items:start">
+    <div style="display:grid;grid-template-columns:${compacto?'1fr':'1fr 46%'};gap:${compacto?14:22}px;margin-top:24px;align-items:start">
       <div style="background:#F8FAFC;border:1px solid #EEF2F7;border-radius:16px;padding:16px;font-size:13.5px;display:grid;gap:5px;color:#334155">
         <p style="margin:0"><b style="color:#0F172A">Pagamento:</b> ${esc(c.pagamento||'A combinar')}</p>
         ${c.prof_pix?`<p style="margin:0"><b style="color:#0F172A">Chave Pix:</b> ${esc(c.prof_pix)}</p>`:''}
@@ -609,7 +613,7 @@ function docHTML(d,numero){
         ${d.desconto>0?`<div style="display:flex;justify-content:space-between;color:#64748B"><span>Desconto</span><span>− ${moeda(d.desconto)}</span></div>`:''}
         <div style="background:${cor};color:#fff;border-radius:16px;padding:15px 18px;display:flex;justify-content:space-between;align-items:center;margin-top:6px">
           <span style="font-weight:800;letter-spacing:.06em;font-size:13px">TOTAL</span>
-          <span style="font-size:26px;font-weight:800;letter-spacing:-.02em">${moeda(d.total)}</span>
+          <span style="font-size:${totalPx}px;font-weight:800;letter-spacing:-.02em">${moeda(d.total)}</span>
         </div>
         ${d.entrada>0?`<div style="display:flex;justify-content:space-between;color:${cor};font-weight:700"><span>Entrada (${d.entradaPct}%)</span><span>${moeda(d.entrada)}</span></div>
         <div style="display:flex;justify-content:space-between;color:#64748B"><span>Restante na entrega</span><span>${moeda(d.total-d.entrada)}</span></div>`:''}
@@ -633,9 +637,9 @@ function atualizar(){
   $('#barra-total').textContent=moeda(d.total);
   $('#barra-rotulo').textContent=d.campos.tipo==='recibo'?'Valor do recibo':'Total do orçamento';
   $('#total-entrada').textContent=d.entrada>0?`Entrada de ${d.entradaPct}%: ${moeda(d.entrada)}`:'';
-  const html=docHTML(d,numeroAtual());
-  $('#doc-pc').innerHTML=html;
-  $('#doc-mobile').innerHTML=html;
+  const num=numeroAtual();
+  $('#doc-pc').innerHTML=docHTML(d,num,460);
+  $('#doc-mobile').innerHTML=docHTML(d,num,Math.min(window.innerWidth-24,640));
   salvarRascunho(d);
 }
 
@@ -924,7 +928,7 @@ function baixarPDF(){
   const folha=document.createElement('div');
   folha.className='doc';
   folha.style.cssText=`width:${largura}px;min-height:${Math.round(largura*1.40)}px;margin:0;box-sizing:border-box;background:#fff;`;
-  folha.innerHTML=docHTML(d,orc.numero);
+  folha.innerHTML=docHTML(d,orc.numero,largura);
   holder.appendChild(folha);
   document.body.appendChild(holder);
   const loading=$('#loading');loading.style.display='grid';
@@ -951,7 +955,7 @@ async function enviarImagem(){
   const folha=document.createElement('div');
   folha.className='doc';
   folha.style.cssText=`width:${largura}px;margin:0;box-sizing:border-box;background:#fff;`;
-  folha.innerHTML=docHTML(d,orc.numero);
+  folha.innerHTML=docHTML(d,orc.numero,largura);
   holder.appendChild(folha);
   document.body.appendChild(holder);
   const loading=$('#loading');loading.style.display='grid';
@@ -960,13 +964,17 @@ async function enviarImagem(){
     const nome=`${d.campos.tipo==='recibo'?'Recibo':'Orcamento'}_${orc.numero}_${(d.campos.cli_nome||'cliente').replace(/\s+/g,'_')}.png`;
     const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
     const arquivo=new File([blob],nome,{type:'image/png'});
+    let compartilhou=false;
     if(navigator.canShare&&navigator.canShare({files:[arquivo]})){
-      await navigator.share({files:[arquivo],title:nome});
+      try{await navigator.share({files:[arquivo],title:nome});compartilhou=true;}
+      catch(e){if(e&&e.name==='AbortError')throw e;}
+    }
+    if(compartilhou){
       showToast('Imagem pronta pra enviar.');
     }else{
       const a=document.createElement('a');
       a.href=URL.createObjectURL(blob);a.download=nome;a.click();
-      URL.revokeObjectURL(a.href);
+      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
       showToast('Imagem baixada. Anexe no WhatsApp do cliente.');
     }
   }catch(e){
