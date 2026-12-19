@@ -285,11 +285,13 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
             <span id="barra-total" style="font-size:26px;font-weight:800;letter-spacing:-.02em">R$ 0,00</span>
           </div>
           <p id="total-entrada" style="text-align:right;font-size:12px;font-weight:700;color:var(--acento);margin:-6px 4px 10px"></p>
-          <div style="display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:10px">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1.25fr;gap:9px">
             <button class="btn btn-neutro" onclick="abrirPreview()"><i class="fas fa-eye"></i> Ver</button>
             <button class="btn btn-primario" onclick="baixarPDF()"><i class="fas fa-file-pdf"></i> PDF</button>
-            <button class="btn btn-zap" onclick="enviarWhats()"><i class="fab fa-whatsapp" style="font-size:18px"></i> WhatsApp</button>
+            <button class="btn btn-suave" onclick="enviarImagem()"><i class="fas fa-image"></i> Imagem</button>
+            <button class="btn btn-zap" onclick="enviarWhats()"><i class="fab fa-whatsapp" style="font-size:18px"></i> Texto</button>
           </div>
+          <p style="font-size:11.5px;color:var(--muted);text-align:center;margin:10px 0 0">Texto lê rápido · Imagem mostra o documento bonito · PDF é pra guardar</p>
         </div>
       </div>
 
@@ -513,91 +515,108 @@ function docHTML(d,numero){
   const hoje=new Date().toLocaleDateString('pt-BR');
   const validade=parseInt(c.validade)||15;
   const vence=new Date(Date.now()+validade*864e5).toLocaleDateString('pt-BR');
+  const rotulo='font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#94A3B8;margin:0';
   const assinaturaHTML=assinatura?`
-    <div style="margin-top:34px;text-align:center">
-      <img src="${assinatura}" style="height:64px;max-width:240px;object-fit:contain">
-      <div style="border-top:1px solid #CBD5E1;width:224px;margin:2px auto 0;padding-top:5px;font-size:12px;color:#64748B">${esc(c.prof_nome||'')}</div>
+    <div style="margin-top:38px;text-align:center">
+      <img src="${assinatura}" style="height:62px;max-width:230px;object-fit:contain">
+      <div style="border-top:1px solid #CBD5E1;width:220px;margin:2px auto 0;padding-top:5px;font-size:12px;color:#64748B">${esc(c.prof_nome||'')}</div>
     </div>`:'';
-
-  if(c.tipo==='recibo'){
-    return `
-    <div style="padding:26px 26px 18px;display:flex;justify-content:space-between;align-items:flex-start;gap:14px;border-bottom:3px solid ${cor}">
-      <div style="display:flex;gap:12px;align-items:center">
-        ${logoProf?`<img src="${logoProf}" style="width:50px;height:50px;border-radius:14px;object-fit:cover">`:''}
-        <div>
-          <p class="logo" style="font-size:24px;margin:0;color:#0F172A">${esc(c.prof_nome||'Seu nome')}</p>
-          <p style="font-size:12px;color:#64748B;margin:2px 0 0">${[c.prof_profissao,c.prof_zap,c.prof_cidade].filter(Boolean).map(esc).join(' · ')}</p>
+  const cabecalho=(titulo,extra)=>`
+    <div style="padding:30px 34px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:18px">
+      <div style="display:flex;gap:13px;align-items:center;min-width:0">
+        ${logoProf?`<img src="${logoProf}" style="width:54px;height:54px;border-radius:50%;object-fit:cover;flex-shrink:0">`:''}
+        <div style="min-width:0">
+          <p class="logo" style="font-size:21px;line-height:1.1;margin:0;color:#0F172A">${esc(c.prof_nome||'Seu nome')}</p>
+          <p style="font-size:12px;color:#64748B;margin:3px 0 0">${esc(c.prof_profissao||'Profissional autônomo')}</p>
+          <p style="font-size:12px;color:#94A3B8;margin:2px 0 0">${[c.prof_zap,c.prof_cidade].filter(Boolean).map(esc).join(' · ')}</p>
         </div>
       </div>
       <div style="text-align:right;flex-shrink:0">
-        <p style="font-size:11px;font-weight:800;letter-spacing:.14em;color:${cor};margin:0">RECIBO</p>
-        <p style="font-weight:800;margin:2px 0 0">Nº ${numero}</p>
-        <p style="color:#94A3B8;font-size:12px;margin:0">${hoje}</p>
+        <p class="logo" style="font-size:34px;line-height:1;margin:0;color:${cor};letter-spacing:.02em">${titulo}</p>
+        <p style="font-size:12px;color:#64748B;margin:7px 0 0">Nº ${String(numero).padStart(4,'0')} · ${hoje}${extra}</p>
       </div>
     </div>
-    <div style="padding:26px">
-      <p style="font-size:16px;line-height:1.65;margin:0">Recebi de <b>${esc(c.cli_nome||'Nome do cliente')}</b> a importância de
-      <b style="color:${cor}">${moeda(d.total)}</b> (${esc(valorExtenso(d.total))}),
-      referente a <b>${esc(c.recibo_ref||c.titulo||'serviço prestado')}</b>,
-      pago via <b>${esc(c.recibo_forma||'Pix')}</b>.</p>
-      <p style="font-size:14px;color:#64748B;margin:18px 0 0">E, por ser verdade, firmo o presente recibo.</p>
-      <p style="font-size:14px;margin:24px 0 0">${esc(c.prof_cidade||'')}${c.prof_cidade?', ':''}${hoje}.</p>
-      ${assinaturaHTML}
-      <p style="text-align:center;font-size:12px;color:#94A3B8;margin:34px 0 0">Recibo gerado com OrçaFácil · Obrigado pela preferência!</p>
+    <div style="height:4px;background:${cor};border-radius:99px;margin:20px 34px 0"></div>`;
+  const rodape=`
+    <div style="margin:30px 34px 0;padding:14px 0 24px;border-top:1px solid #F1F5F9;display:flex;justify-content:space-between;gap:12px">
+      <p style="font-size:11px;color:#94A3B8;margin:0">Gerado com <b style="color:${cor}">OrçaFácil</b></p>
+      <p style="font-size:11px;color:#94A3B8;margin:0">${esc(c.prof_nome||'')} · Nº ${String(numero).padStart(4,'0')}</p>
     </div>`;
+
+  if(c.tipo==='recibo'){
+    return cabecalho('RECIBO','')+`
+    <div style="padding:26px 34px 0">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+        <div><p style="${rotulo}">Recebido de</p>
+          <p style="font-weight:800;font-size:17px;margin:4px 0 0;color:#0F172A">${esc(c.cli_nome||'Nome do cliente')}</p></div>
+        <div style="text-align:right"><p style="${rotulo}">Pago a</p>
+          <p style="font-weight:800;font-size:17px;margin:4px 0 0;color:#0F172A">${esc(c.prof_nome||'Seu nome')}</p></div>
+      </div>
+      <p style="font-size:15px;line-height:1.65;color:#334155;margin:26px 0 0">
+        Referente a <b style="color:#0F172A">${esc(c.recibo_ref||c.titulo||'serviço prestado')}</b>,
+        pago via <b style="color:#0F172A">${esc(c.recibo_forma||'Pix')}</b>.</p>
+      <div style="display:flex;justify-content:flex-end;margin-top:26px">
+        <div style="position:relative;width:62%;min-width:240px">
+          <span style="position:absolute;left:-14px;top:-16px;transform:rotate(-7deg);border:2.5px solid ${cor};color:${cor};
+            font-weight:800;letter-spacing:.14em;font-size:14px;border-radius:9px;padding:4px 13px;background:rgba(255,255,255,.85)">PAGO</span>
+          <div style="background:${cor};color:#fff;border-radius:16px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center">
+            <span style="font-weight:800;letter-spacing:.06em;font-size:13px">VALOR RECEBIDO</span>
+            <span style="font-size:26px;font-weight:800;letter-spacing:-.02em">${moeda(d.total)}</span>
+          </div>
+          <p style="font-size:12px;color:#64748B;text-align:right;margin:8px 2px 0">(${esc(valorExtenso(d.total))})</p>
+        </div>
+      </div>
+      <p style="font-size:14px;color:#64748B;margin:26px 0 0">${esc(c.prof_cidade||'')}${c.prof_cidade?', ':''}${hoje}. Obrigado pela preferência!</p>
+      ${assinaturaHTML}
+    </div>`+rodape;
   }
 
   const linhas=d.itens.length?d.itens.map(i=>`
-    <div style="display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid #F1F5F9">
-      <div style="flex:1;min-width:0"><p style="font-weight:600;font-size:14px;margin:0">${esc(i.desc||'Item')}</p>
-      <p style="font-size:12px;color:#94A3B8;margin:2px 0 0">${i.qtd} × ${moeda(i.valor)}</p></div>
-      <p style="font-weight:700;font-size:14px;white-space:nowrap;margin:0">${moeda(i.qtd*i.valor)}</p>
+    <div style="display:grid;grid-template-columns:1fr 52px 96px 104px;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid #EEF2F7">
+      <p style="font-weight:600;font-size:14px;margin:0;color:#0F172A">${esc(i.desc||'Item')}</p>
+      <p style="font-size:13px;color:#64748B;text-align:center;margin:0">${i.qtd}</p>
+      <p style="font-size:13px;color:#64748B;text-align:right;margin:0">${moeda(i.valor)}</p>
+      <p style="font-weight:700;font-size:14px;text-align:right;margin:0;color:#0F172A">${moeda(i.qtd*i.valor)}</p>
     </div>`).join('')
-    :'<p style="font-size:14px;color:#94A3B8;padding:14px 0;margin:0">Adicione os itens do serviço...</p>';
+    :'<p style="font-size:14px;color:#94A3B8;padding:16px 14px;margin:0">Adicione os itens do serviço...</p>';
 
-  return `
-  <div style="background:linear-gradient(135deg,${cor},${cor}D9);color:#fff;padding:26px;position:relative;overflow:hidden">
-    <div style="position:absolute;right:-36px;top:-52px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.28),transparent 65%)"></div>
-    <div style="position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:14px">
-      <div style="display:flex;gap:13px;align-items:flex-start;min-width:0">
-        ${logoProf?`<img src="${logoProf}" style="width:56px;height:56px;border-radius:16px;object-fit:cover;background:#fff;flex-shrink:0">`:''}
-        <div style="min-width:0">
-          <p class="logo" style="font-size:27px;line-height:1;margin:0">${esc(c.prof_nome||'Seu nome')}</p>
-          <p style="color:rgba(255,255,255,.85);font-size:14px;margin:5px 0 0">${esc(c.prof_profissao||'Profissional autônomo')}</p>
-          <p style="color:rgba(255,255,255,.75);font-size:12px;margin:7px 0 0">${[c.prof_zap,c.prof_cidade].filter(Boolean).map(esc).join(' · ')}</p>
+  return cabecalho('ORÇAMENTO',` · válido até ${vence}`)+`
+  <div style="padding:24px 34px 0">
+    <p style="${rotulo}">Cliente</p>
+    <p style="font-weight:800;font-size:19px;margin:4px 0 0;color:#0F172A">${esc(c.cli_nome||'Nome do cliente')}</p>
+    <p style="color:${cor};font-weight:700;font-size:15px;margin:7px 0 0">${esc(c.titulo||'Serviço a realizar')}</p>
+
+    <div style="margin-top:22px;border:1px solid #EEF2F7;border-radius:18px;overflow:hidden">
+      <div style="display:grid;grid-template-columns:1fr 52px 96px 104px;gap:10px;padding:11px 14px;background:${cor}14">
+        <p style="${rotulo};color:${cor}">Descrição</p>
+        <p style="${rotulo};color:${cor};text-align:center">Qtd</p>
+        <p style="${rotulo};color:${cor};text-align:right">Valor</p>
+        <p style="${rotulo};color:${cor};text-align:right">Total</p>
+      </div>
+      ${linhas}
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 46%;gap:22px;margin-top:24px;align-items:start">
+      <div style="background:#F8FAFC;border:1px solid #EEF2F7;border-radius:16px;padding:16px;font-size:13.5px;display:grid;gap:5px;color:#334155">
+        <p style="margin:0"><b style="color:#0F172A">Pagamento:</b> ${esc(c.pagamento||'A combinar')}</p>
+        ${c.prof_pix?`<p style="margin:0"><b style="color:#0F172A">Chave Pix:</b> ${esc(c.prof_pix)}</p>`:''}
+        ${c.prazo?`<p style="margin:0"><b style="color:#0F172A">Prazo:</b> ${esc(c.prazo)}</p>`:''}
+        <p style="margin:0"><b style="color:#0F172A">Validade:</b> até ${vence} (${validade} dias)</p>
+        ${c.obs?`<p style="color:#64748B;margin:6px 0 0">${esc(c.obs).replace(/\n/g,'<br>')}</p>`:''}
+      </div>
+      <div style="display:grid;gap:6px;font-size:13.5px">
+        <div style="display:flex;justify-content:space-between;color:#64748B"><span>Subtotal</span><span>${moeda(d.subtotal)}</span></div>
+        ${d.desconto>0?`<div style="display:flex;justify-content:space-between;color:#64748B"><span>Desconto</span><span>− ${moeda(d.desconto)}</span></div>`:''}
+        <div style="background:${cor};color:#fff;border-radius:16px;padding:15px 18px;display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+          <span style="font-weight:800;letter-spacing:.06em;font-size:13px">TOTAL</span>
+          <span style="font-size:26px;font-weight:800;letter-spacing:-.02em">${moeda(d.total)}</span>
         </div>
+        ${d.entrada>0?`<div style="display:flex;justify-content:space-between;color:${cor};font-weight:700"><span>Entrada (${d.entradaPct}%)</span><span>${moeda(d.entrada)}</span></div>
+        <div style="display:flex;justify-content:space-between;color:#64748B"><span>Restante na entrega</span><span>${moeda(d.total-d.entrada)}</span></div>`:''}
       </div>
-      <div style="text-align:right;flex-shrink:0">
-        <p style="font-size:11px;font-weight:800;letter-spacing:.14em;color:rgba(255,255,255,.8);margin:0">ORÇAMENTO</p>
-        <p style="font-weight:800;margin:2px 0 0">Nº ${numero}</p>
-        <p style="color:rgba(255,255,255,.75);font-size:12px;margin:0">${hoje}</p>
-      </div>
-    </div>
-  </div>
-  <div style="padding:24px 26px 26px">
-    <p style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#94A3B8;margin:0">Cliente</p>
-    <p style="font-weight:800;font-size:19px;margin:3px 0 0">${esc(c.cli_nome||'Nome do cliente')}</p>
-    <p style="color:${cor};font-weight:700;margin:9px 0 0">${esc(c.titulo||'Serviço a realizar')}</p>
-    <div style="margin-top:14px">${linhas}</div>
-    <div style="margin-top:16px;font-size:14px;display:grid;gap:5px">
-      <div style="display:flex;justify-content:space-between;color:#64748B"><span>Subtotal</span><span>${moeda(d.subtotal)}</span></div>
-      ${d.desconto>0?`<div style="display:flex;justify-content:space-between;color:#64748B"><span>Desconto</span><span>− ${moeda(d.desconto)}</span></div>`:''}
-      <div style="display:flex;justify-content:space-between;align-items:center;background:${cor};color:#fff;border-radius:16px;padding:14px 18px;margin-top:8px">
-        <span style="font-weight:800;letter-spacing:.04em">TOTAL</span><span style="font-size:25px;font-weight:800">${moeda(d.total)}</span>
-      </div>
-      ${d.entrada>0?`<div style="display:flex;justify-content:space-between;color:${cor};font-weight:700"><span>Entrada (${d.entradaPct}%)</span><span>${moeda(d.entrada)}</span></div>
-      <div style="display:flex;justify-content:space-between;color:#64748B"><span>Restante na entrega</span><span>${moeda(d.total-d.entrada)}</span></div>`:''}
-    </div>
-    <div style="margin-top:20px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:16px;padding:16px;font-size:14px;display:grid;gap:5px">
-      <p style="margin:0"><b>Pagamento:</b> ${esc(c.pagamento||'A combinar')}</p>
-      ${c.prof_pix?`<p style="margin:0"><b>Chave Pix:</b> ${esc(c.prof_pix)}</p>`:''}
-      ${c.prazo?`<p style="margin:0"><b>Prazo:</b> ${esc(c.prazo)}</p>`:''}
-      <p style="margin:0"><b>Validade:</b> até ${vence} (${validade} dias)</p>
-      ${c.obs?`<p style="color:#475569;margin:6px 0 0">${esc(c.obs).replace(/\n/g,'<br>')}</p>`:''}
     </div>
     ${assinaturaHTML}
-    <p style="text-align:center;font-size:12px;color:#94A3B8;margin:26px 0 0">Orçamento gerado com OrçaFácil · Obrigado pela preferência!</p>
-  </div>`;
+  </div>`+rodape;
 }
 function numeroAtual(){
   const db=lerDB();
@@ -920,6 +939,41 @@ function baixarPDF(){
     .then(()=>showToast('PDF baixado e salvo no histórico.'))
     .catch(()=>showToast('Não consegui gerar o PDF. Tente de novo.'))
     .finally(()=>{holder.remove();loading.style.display='none';});
+}
+async function enviarImagem(){
+  if(!conferir())return;
+  const orc=salvarNoHistorico();
+  atualizar();
+  const d=coletar();
+  const largura=Math.min(794,document.documentElement.clientWidth);
+  const holder=document.createElement('div');
+  holder.style.cssText='position:fixed;left:0;top:0;background:#fff;z-index:900;pointer-events:none;';
+  const folha=document.createElement('div');
+  folha.className='doc';
+  folha.style.cssText=`width:${largura}px;margin:0;box-sizing:border-box;background:#fff;`;
+  folha.innerHTML=docHTML(d,orc.numero);
+  holder.appendChild(folha);
+  document.body.appendChild(holder);
+  const loading=$('#loading');loading.style.display='grid';
+  try{
+    const canvas=await html2canvas(folha,{scale:3,useCORS:true,backgroundColor:'#ffffff'});
+    const nome=`${d.campos.tipo==='recibo'?'Recibo':'Orcamento'}_${orc.numero}_${(d.campos.cli_nome||'cliente').replace(/\s+/g,'_')}.png`;
+    const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+    const arquivo=new File([blob],nome,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[arquivo]})){
+      await navigator.share({files:[arquivo],title:nome});
+      showToast('Imagem pronta pra enviar.');
+    }else{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);a.download=nome;a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('Imagem baixada. Anexe no WhatsApp do cliente.');
+    }
+  }catch(e){
+    if(e&&e.name!=='AbortError')showToast('Não consegui gerar a imagem. Tente o PDF.');
+  }finally{
+    holder.remove();loading.style.display='none';
+  }
 }
 function enviarWhats(){
   if(!conferir())return;
