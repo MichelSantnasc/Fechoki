@@ -43,6 +43,10 @@ img{max-width:100%;}
 .shell,.view,.card,.criar-grid,#formulario{min-width:0;max-width:100%;}
 .doc{overflow:hidden;word-break:break-word;}
 .doc p{overflow-wrap:break-word;}
+.grade{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);}
+.grade>div{min-width:0;}
+@media(min-width:640px){.grade{grid-template-columns:repeat(2,minmax(0,1fr));}.grade .inteira{grid-column:span 2;}}
+.inp{min-width:0;text-overflow:ellipsis;}
 body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink);margin:0;}
 .logo{font-family:'Fredoka',sans-serif;font-weight:500;letter-spacing:-.01em;}
 .logo span{color:var(--esmeralda);}
@@ -239,11 +243,11 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
 
         <section class="card">
           <h2><i class="fas fa-user"></i>Cliente<span class="passo">Passo 1</span></h2>
-          <div style="display:grid;gap:14px" class="sm:grid-cols-2">
+          <div class="grade">
             <div><label class="lbl">Nome do cliente *</label><input class="inp" name="cli_nome" placeholder="Ex: Dona Maria"></div>
             <div><label class="lbl">WhatsApp do cliente</label><input class="inp" name="cli_zap" inputmode="tel" placeholder="(84) 98888-0000" oninput="maskPhone(this)"></div>
-            <div class="sm:col-span-2"><label class="lbl">Serviço / título *</label>
-              <input class="inp" name="titulo" placeholder="Toque pra escolher ou escreva o seu" autocomplete="off"
+            <div class="inteira"><label class="lbl">Serviço / título *</label>
+              <input class="inp" name="titulo" placeholder="Escolha ou escreva o serviço" autocomplete="off"
                 onfocus="mostrarSugestoes('sug-titulo')" onblur="esconderSugestoes('sug-titulo')">
               <div class="sugestoes" id="sug-titulo"></div>
             </div>
@@ -267,13 +271,13 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
 
         <section class="card hidden" id="sec-recibo">
           <h2><i class="fas fa-receipt"></i>Dados do recibo<span class="passo">Passo 2</span></h2>
-          <div style="display:grid;gap:14px" class="sm:grid-cols-2">
+          <div class="grade">
             <div><label class="lbl">Valor recebido (R$) *</label><input class="inp" name="recibo_valor" inputmode="decimal" placeholder="0,00" oninput="atualizar()"></div>
             <div><label class="lbl">Forma de pagamento</label>
               <select class="inp" name="recibo_forma" onchange="atualizar()">
                 <option>Pix</option><option>Dinheiro</option><option>Cartão de crédito</option><option>Transferência</option>
               </select></div>
-            <div class="sm:col-span-2"><label class="lbl">Referente a *</label>
+            <div class="inteira"><label class="lbl">Referente a *</label>
               <input class="inp" name="recibo_ref" placeholder="Ex: Pintura da sala e do quarto" oninput="atualizar()"></div>
           </div>
           <p style="color:var(--muted);font-size:12px;margin:12px 0 0">O valor por extenso é escrito sozinho no recibo.</p>
@@ -281,15 +285,15 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
 
         <section class="card" id="sec-condicoes">
           <h2><i class="fas fa-file-contract"></i>Condições<span class="passo">Passo 3</span></h2>
-          <div style="display:grid;gap:14px" class="sm:grid-cols-2">
+          <div class="grade">
             <div><label class="lbl">Validade (dias)</label><input class="inp" name="validade" type="number" min="1" value="15" oninput="atualizar()"></div>
             <div><label class="lbl">Prazo do serviço</label><input class="inp" name="prazo" placeholder="Ex: 3 dias úteis"></div>
-            <div class="sm:col-span-2"><label class="lbl">Forma de pagamento</label>
+            <div class="inteira"><label class="lbl">Forma de pagamento</label>
               <select class="inp" name="pagamento" onchange="atualizar()">
                 <option>Pix</option><option>Dinheiro</option><option>Cartão de crédito</option>
                 <option>Pix ou dinheiro</option><option>A combinar</option>
               </select></div>
-            <div class="sm:col-span-2"><label class="lbl">Observações</label>
+            <div class="inteira"><label class="lbl">Observações</label>
               <textarea class="inp" name="obs" rows="3" placeholder="Ex: Material incluso. Garantia de 90 dias do serviço." oninput="atualizar()"></textarea></div>
           </div>
         </section>
@@ -339,12 +343,12 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
     <div style="display:grid;gap:16px;max-width:680px">
       <section class="card">
         <h2><i class="fas fa-user-gear"></i>Você (profissional)</h2>
-        <div style="display:grid;gap:14px" class="sm:grid-cols-2">
+        <div class="grade">
           <div><label class="lbl">Seu nome ou negócio *</label><input class="inp" name="prof_nome" placeholder="Ex: Carlos Silva"></div>
           <div><label class="lbl">Profissão</label><input class="inp" name="prof_profissao" placeholder="Ex: Pedreiro e pintor"></div>
           <div><label class="lbl">Seu WhatsApp</label><input class="inp" name="prof_zap" inputmode="tel" placeholder="(84) 99999-0000" oninput="maskPhone(this)"></div>
           <div><label class="lbl">Cidade</label><input class="inp" name="prof_cidade" placeholder="Ex: Natal/RN"></div>
-          <div class="sm:col-span-2"><label class="lbl">Chave Pix (aparece no orçamento)</label><input class="inp" name="prof_pix" placeholder="CPF, telefone ou e-mail"></div>
+          <div class="inteira"><label class="lbl">Chave Pix (aparece no orçamento)</label><input class="inp" name="prof_pix" placeholder="CPF, telefone ou e-mail"></div>
         </div>
       </section>
 
@@ -544,7 +548,7 @@ function addItem(desc='',qtd=1,valor=''){
   const div=document.createElement('div');
   div.className='item';
   div.innerHTML=`
-    <input class="inp item-desc" placeholder="Toque pra escolher ou escreva o item" value="${esc(desc)}" autocomplete="off"
+    <input class="inp item-desc" placeholder="Escolha ou escreva o item" value="${esc(desc)}" autocomplete="off"
       oninput="atualizar()" onfocus="this.closest('.item').querySelector('.sugestoes').classList.add('aberta')"
       onblur="setTimeout(()=>this.closest('.item')?.querySelector('.sugestoes')?.classList.remove('aberta'),180)">
     <div class="sugestoes">${SUGESTOES_ITEM.map(x=>`<button type="button" class="sugestao" onclick="usarSugestaoItem(this,'${x}')">${x}</button>`).join('')}</div>
