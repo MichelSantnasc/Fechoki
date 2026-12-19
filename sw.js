@@ -1,6 +1,6 @@
 /* OrçaFácil PWA — cache do app pra abrir rápido e funcionar offline.
    Atualização silenciosa: versão nova entra na próxima abertura, sem recarregar na cara do usuário. */
-const CACHE = 'orcafacil-v3';
+const CACHE = 'orcafacil-v4';
 const ARQUIVOS = [
   './',
   './index.html',
