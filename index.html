@@ -99,6 +99,12 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
 .st-recusado{background:#FEE2E2;color:#991B1B;}
 .filtro-chip{font-size:12px;font-weight:800;border-radius:999px;padding:8px 15px;background:color-mix(in srgb,var(--muted) 12%,transparent);color:var(--muted);border:none;cursor:pointer;white-space:nowrap;}
 .filtro-chip.ativo{background:var(--ink);color:var(--bg);}
+.sugestoes{display:none;gap:8px;overflow-x:auto;padding:10px 2px 2px;scrollbar-width:none;}
+.sugestoes::-webkit-scrollbar{display:none;}
+.sugestoes.aberta{display:flex;}
+.sugestao{flex-shrink:0;font-size:12.5px;font-weight:700;border-radius:999px;padding:8px 14px;
+  background:var(--acento-claro);color:var(--acento);border:1px solid color-mix(in srgb,var(--acento) 25%,transparent);cursor:pointer;}
+.sugestao:active{transform:scale(.96);}
 .avatar-cli{width:44px;height:44px;border-radius:16px;background:var(--esmeralda-claro);color:var(--esmeralda);font-weight:800;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
 .avatar-cli.recibo{background:var(--azul-claro);color:var(--azul);}
 .tema-btn{font-size:12px;font-weight:800;border-radius:999px;padding:8px 14px;border:none;cursor:pointer;background:transparent;color:var(--muted);}
@@ -236,7 +242,11 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
           <div style="display:grid;gap:14px" class="sm:grid-cols-2">
             <div><label class="lbl">Nome do cliente *</label><input class="inp" name="cli_nome" placeholder="Ex: Dona Maria"></div>
             <div><label class="lbl">WhatsApp do cliente</label><input class="inp" name="cli_zap" inputmode="tel" placeholder="(84) 98888-0000" oninput="maskPhone(this)"></div>
-            <div class="sm:col-span-2"><label class="lbl">Serviço / título *</label><input class="inp" name="titulo" placeholder="Ex: Pintura da sala e do quarto"></div>
+            <div class="sm:col-span-2"><label class="lbl">Serviço / título *</label>
+              <input class="inp" name="titulo" placeholder="Toque pra escolher ou escreva o seu" autocomplete="off"
+                onfocus="mostrarSugestoes('sug-titulo')" onblur="esconderSugestoes('sug-titulo')">
+              <div class="sugestoes" id="sug-titulo"></div>
+            </div>
           </div>
         </section>
 
@@ -499,12 +509,45 @@ function setCor(cor,silencioso){
   if(!silencioso)atualizar();
 }
 
+/* ===== sugestões de serviço e item ===== */
+const SUGESTOES_TITULO=[
+  'Pintura da sala','Pintura da casa toda','Reforma do banheiro','Reforma da cozinha',
+  'Instalação elétrica','Troca de fiação','Encanamento e vazamento','Instalação de chuveiro',
+  'Limpeza completa','Diarista','Montagem de móveis','Manutenção geral',
+  'Troca de piso','Reboco e massa corrida','Instalação de ar-condicionado','Jardinagem'
+];
+const SUGESTOES_ITEM=[
+  'Mão de obra','Material incluso','Tinta','Massa corrida','Cimento e areia',
+  'Fios e disjuntores','Tubos e conexões','Diária','Visita técnica','Frete / entrega',
+  'Limpeza pós-obra','Garantia do serviço'
+];
+function mostrarSugestoes(id){document.getElementById(id)?.classList.add('aberta');}
+function esconderSugestoes(id){setTimeout(()=>document.getElementById(id)?.classList.remove('aberta'),180);}
+function usarSugestaoTitulo(texto){
+  document.querySelector('[name="titulo"]').value=texto;
+  atualizar();
+}
+function usarSugestaoItem(btn,texto){
+  const it=btn.closest('.item');
+  it.querySelector('.item-desc').value=texto;
+  it.querySelector('.sugestoes').classList.remove('aberta');
+  it.querySelector('.item-valor').focus();
+  atualizar();
+}
+function renderSugestoesTitulo(){
+  $('#sug-titulo').innerHTML=SUGESTOES_TITULO.map(x=>
+    `<button type="button" class="sugestao" onclick="usarSugestaoTitulo('${x}')">${x}</button>`).join('');
+}
+
 /* ===== itens e coleta ===== */
 function addItem(desc='',qtd=1,valor=''){
   const div=document.createElement('div');
   div.className='item';
   div.innerHTML=`
-    <input class="inp item-desc" placeholder="Ex: Pintura da sala (mão de obra)" value="${esc(desc)}" oninput="atualizar()">
+    <input class="inp item-desc" placeholder="Toque pra escolher ou escreva o item" value="${esc(desc)}" autocomplete="off"
+      oninput="atualizar()" onfocus="this.closest('.item').querySelector('.sugestoes').classList.add('aberta')"
+      onblur="setTimeout(()=>this.closest('.item')?.querySelector('.sugestoes')?.classList.remove('aberta'),180)">
+    <div class="sugestoes">${SUGESTOES_ITEM.map(x=>`<button type="button" class="sugestao" onclick="usarSugestaoItem(this,'${x}')">${x}</button>`).join('')}</div>
     <div class="grid">
       <input class="inp item-qtd" type="number" min="0" step="any" value="${qtd}" oninput="atualizar()" aria-label="Quantidade">
       <input class="inp item-valor" inputmode="decimal" placeholder="Valor R$ 0,00" value="${esc(valor)}" oninput="atualizar()" aria-label="Valor">
@@ -906,7 +949,7 @@ function importarBackup(e){
       if(!db||!Array.isArray(db.orcamentos))throw new Error('formato');
       gravarDB(db);
       logoProf=db.logo||'';assinatura=db.assinatura||'';
-      mostrarLogo();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();atualizar();initPWA();
+      mostrarLogo();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();atualizar();initPWA();
       showToast('Backup restaurado.');
     }catch(err){showToast('Arquivo de backup inválido.');}
   };
@@ -1194,7 +1237,7 @@ function initPWA(){
   initAssinatura();
   setModo(db.modo||'auto');
   if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if((lerDB().modo||'auto')==='auto')setModo('auto');});
-  atualizarHero();renderRecentes();renderHistorico();renderCatalogo();atualizar();
+  atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();atualizar();initPWA();
   showView('inicio');
 })();
 </script>
