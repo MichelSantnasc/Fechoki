@@ -6,6 +6,11 @@
 <title>OrçaFácil — Orçamento e recibo no WhatsApp</title>
 <meta name="description" content="Monte orçamentos profissionais, gere o PDF e envie o resumo pro cliente no WhatsApp. Grátis, sem cadastro: os dados ficam só no seu aparelho.">
 <meta name="theme-color" content="#0F172A">
+<meta property="og:type" content="website">
+<meta property="og:title" content="OrçaFácil — Orçamento e recibo no WhatsApp">
+<meta property="og:description" content="Monte orçamentos profissionais, gere o PDF e envie o resumo pro cliente no WhatsApp. Grátis, sem cadastro.">
+<meta property="og:url" content="https://michelsantnasc.github.io/OrcaFacil/">
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23059669'/%3E%3Ctext x='50' y='70' font-size='58' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3EO%3C/text%3E%3C/svg%3E">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -446,7 +451,8 @@ function setTipo(tipo,silencioso){
   $('#sec-condicoes').classList.toggle('hidden',tipo==='recibo');
   $('#sec-recibo').classList.toggle('hidden',tipo!=='recibo');
   $('#criar-titulo').textContent=tipo==='recibo'?'Novo recibo':'Novo orçamento';
-  setCor(tipo==='recibo'?'#2563EB':'#059669',true);
+  const corAtual=document.querySelector('[name="cor"]').value;
+  if(!corAtual||corAtual==='#059669'||corAtual==='#2563EB')setCor(tipo==='recibo'?'#2563EB':'#059669',true);
   if(!silencioso)atualizar();
 }
 function setCor(cor,silencioso){
@@ -631,7 +637,7 @@ function salvarNoHistorico(){
   const d=coletar(),db=lerDB();
   let orc=db.orcamentos.find(o=>o.id===orcAtualId);
   if(!orc){
-    orc={id:Date.now(),numero:db.proximoNumero++,criadoEm:new Date().toISOString(),status:'pendente'};
+    orc={id:Date.now(),numero:db.proximoNumero++,criadoEm:new Date().toISOString(),status:d.campos.tipo==='recibo'?'pago':'pendente'};
     orcAtualId=orc.id;db.orcamentos.unshift(orc);
   }
   Object.assign(orc,{campos:d.campos,itens:d.itens,total:d.total,atualizadoEm:new Date().toISOString()});
@@ -641,7 +647,8 @@ function salvarNoHistorico(){
 function novoOrcamento(tipo='orcamento'){
   const db=lerDB();
   orcAtualId=null;
-  aplicarDados({...db.profissional,tipo,validade:15,pagamento:'Pix',recibo_forma:'Pix'},null);
+  aplicarDados({cli_nome:'',cli_zap:'',titulo:'',desconto:'',entrada_pct:'',prazo:'',obs:'',
+    recibo_valor:'',recibo_ref:'',...db.profissional,tipo,validade:15,pagamento:'Pix',recibo_forma:'Pix'},null);
   atualizar();
 }
 
@@ -684,6 +691,7 @@ function atualizarHero(){
   const h=agora.getHours();
   $('#saudacao').textContent=(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+(nome?`, ${nome}!`:'!');
 }
+function statusDe(o){return o.campos?.tipo==='recibo'?'pago':(o.status||'pendente');}
 function linhaHTML(o){
   const recibo=o.campos?.tipo==='recibo';
   return `
@@ -695,7 +703,7 @@ function linhaHTML(o){
     </button>
     <div style="text-align:right;flex-shrink:0">
       <p style="font-weight:800;font-size:15px;margin:0 0 5px">${moeda(o.total||0)}</p>
-      <button class="chip st-${o.status||'pendente'}" onclick="ciclarStatus(${o.id})" title="Toque pra mudar o status">${(o.status||'pendente').toUpperCase()}</button>
+      ${recibo?`<span class="chip st-pago">PAGO</span>`:`<button class="chip st-${o.status||'pendente'}" onclick="ciclarStatus(${o.id})" title="Toque pra mudar o status">${(o.status||'pendente').toUpperCase()}</button>`}
     </div>
     <button onclick="apagarOrcamento(${o.id})" aria-label="Apagar" style="background:none;border:none;color:var(--muted);cursor:pointer;padding:4px"><i class="fas fa-trash"></i></button>
   </div>
@@ -727,7 +735,7 @@ function renderHistorico(){
   const db=lerDB();
   const busca=($('#busca')?.value||'').toLowerCase().trim();
   const visiveis=db.orcamentos.filter(o=>{
-    const okStatus=filtroHistorico==='todos'||(o.status||'pendente')===filtroHistorico;
+    const okStatus=filtroHistorico==='todos'||statusDe(o)===filtroHistorico;
     const texto=((o.campos?.cli_nome||'')+' '+(o.campos?.titulo||'')+' '+(o.campos?.recibo_ref||'')).toLowerCase();
     return okStatus&&(!busca||texto.includes(busca));
   });
