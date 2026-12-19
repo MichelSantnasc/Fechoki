@@ -11,6 +11,13 @@
 <meta property="og:description" content="Monte orçamentos profissionais, gere o PDF e envie o resumo pro cliente no WhatsApp. Grátis, sem cadastro.">
 <meta property="og:url" content="https://michelsantnasc.github.io/OrcaFacil/">
 <meta name="twitter:card" content="summary">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="OrçaFácil">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23059669'/%3E%3Ctext x='50' y='70' font-size='58' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3EO%3C/text%3E%3C/svg%3E">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -356,6 +363,12 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
         <p style="color:var(--muted);font-size:12px;margin:10px 0 0">Desenhe com o dedo ou o mouse. Aparece no fim do documento.</p>
       </section>
 
+      <section class="card hidden" id="card-instalar">
+        <h2><i class="fas fa-mobile-screen-button"></i>Instalar o app</h2>
+        <p style="color:var(--muted);font-size:13px;margin:-8px 0 14px">Coloque o OrçaFácil na tela inicial: abre igual app, sem barra do navegador, e funciona sem internet.</p>
+        <button class="btn btn-primario" style="width:100%" id="btn-instalar" onclick="instalarApp()"><i class="fas fa-download"></i> Instalar OrçaFácil</button>
+        <p class="hidden" id="instalar-ios" style="color:var(--muted);font-size:13px;margin:12px 0 0">No iPhone: toque em <b>Compartilhar</b> no Safari e depois em <b>Adicionar à Tela de Início</b>.</p>
+      </section>
       <section class="card">
         <h2><i class="fas fa-database"></i>Backup dos dados</h2>
         <p style="color:var(--muted);font-size:13px;margin:-8px 0 14px">Tudo fica só neste aparelho. Baixe uma cópia pra não perder se trocar de celular.</p>
@@ -847,7 +860,7 @@ function importarBackup(e){
       if(!db||!Array.isArray(db.orcamentos))throw new Error('formato');
       gravarDB(db);
       logoProf=db.logo||'';assinatura=db.assinatura||'';
-      mostrarLogo();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();atualizar();
+      mostrarLogo();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();atualizar();initPWA();
       showToast('Backup restaurado.');
     }catch(err){showToast('Arquivo de backup inválido.');}
   };
@@ -1037,6 +1050,43 @@ function valorExtenso(v){
   let out=inteiro(reais)+(reais===1?' real':' reais');
   if(centavos)out+=' e '+inteiro(centavos)+(centavos===1?' centavo':' centavos');
   return out;
+}
+
+/* ===== PWA: instalar + offline ===== */
+let promptInstalar=null;
+function appInstalado(){
+  return window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+}
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();
+  promptInstalar=e;
+  if(!appInstalado())$('#card-instalar').classList.remove('hidden');
+});
+window.addEventListener('appinstalled',()=>{
+  promptInstalar=null;
+  $('#card-instalar').classList.add('hidden');
+  showToast('OrçaFácil instalado. Procure o ícone na tela inicial.');
+});
+async function instalarApp(){
+  if(!promptInstalar){
+    showToast('Abra o menu do navegador e toque em "Instalar app" ou "Adicionar à tela inicial".');
+    return;
+  }
+  promptInstalar.prompt();
+  const escolha=await promptInstalar.userChoice.catch(()=>null);
+  if(escolha&&escolha.outcome==='accepted')$('#card-instalar').classList.add('hidden');
+  promptInstalar=null;
+}
+function initPWA(){
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  if(!appInstalado()&&ios){
+    $('#card-instalar').classList.remove('hidden');
+    $('#btn-instalar').classList.add('hidden');
+    $('#instalar-ios').classList.remove('hidden');
+  }
+  if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  }
 }
 
 /* ===== início ===== */
