@@ -273,11 +273,6 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
               <div><label class="lbl">Desconto (R$)</label><input class="inp" name="desconto" inputmode="decimal" placeholder="0,00" oninput="atualizar()"></div>
               <div><label class="lbl">Entrada / sinal (%)</label><input class="inp" name="entrada_pct" type="number" min="0" max="100" placeholder="Ex: 50" oninput="atualizar()"></div>
             </div>
-            <div style="background:var(--acento-claro);border-radius:16px;padding:14px 16px;display:grid;gap:5px;font-size:14px">
-              <div style="display:flex;justify-content:space-between;color:var(--muted)"><span>Subtotal dos itens</span><b id="resumo-subtotal" style="color:var(--ink)">R$ 0,00</b></div>
-              <div style="display:flex;justify-content:space-between;color:var(--muted)"><span>Desconto</span><b id="resumo-desconto" style="color:#DC2626">− R$ 0,00</b></div>
-              <div style="display:flex;justify-content:space-between;font-size:17px"><span style="font-weight:800">Total</span><b id="resumo-total" style="color:var(--acento)">R$ 0,00</b></div>
-            </div>
           </div>
         </section>
 
@@ -751,10 +746,6 @@ function atualizar(){
     it.querySelector('.item-sub').textContent=moeda(q*v);
     const num=it.querySelector('.item-numero'); if(num)num.textContent='Item '+(i+1);
   });
-  const rs=$('#resumo-subtotal'),rd=$('#resumo-desconto'),rt=$('#resumo-total');
-  if(rs)rs.textContent=moeda(d.subtotal);
-  if(rd)rd.textContent='− '+moeda(d.desconto);
-  if(rt)rt.textContent=moeda(d.total);
   $('#barra-total').textContent=moeda(d.total);
   $('#barra-rotulo').textContent=d.campos.tipo==='recibo'?'Valor do recibo':'Total do orçamento';
   $('#total-entrada').textContent=d.entrada>0?`Entrada de ${d.entradaPct}%: ${moeda(d.entrada)}`:'';
