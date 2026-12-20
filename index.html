@@ -297,8 +297,6 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
         <section class="card" id="sec-condicoes">
           <h2><i class="fas fa-file-contract"></i>Condições<span class="passo">Passo 3</span></h2>
           <div class="grade">
-            <div><label class="lbl">Validade (dias)</label><input class="inp" name="validade" type="number" min="0" value="0" autocomplete="off" onfocus="mostrarSugestoes('sug-validade')" onblur="esconderSugestoes('sug-validade')" oninput="atualizar()">
-              <div class="sugestoes" id="sug-validade"></div></div>
             <div><label class="lbl">Prazo do serviço</label>
               <input class="inp" name="prazo" placeholder="Escolha ou escreva o prazo" autocomplete="off"
                 onfocus="mostrarSugestoes('sug-prazo')" onblur="esconderSugestoes('sug-prazo')" oninput="atualizar()">
@@ -529,14 +527,24 @@ function setCor(cor,silencioso){
 
 /* ===== sugestões de serviço e item ===== */
 const SUGESTOES_TITULO=[
-  'Pintura da sala','Pintura da casa toda','Reforma do banheiro','Reforma da cozinha',
-  'Instalação elétrica','Troca de fiação','Encanamento e vazamento','Instalação de chuveiro',
-  'Limpeza completa','Diarista','Montagem de móveis','Manutenção geral',
-  'Troca de piso','Reboco e massa corrida','Instalação de ar-condicionado','Jardinagem'
+  'Pintura da sala','Pintura do quarto','Pintura da casa toda','Pintura externa / fachada',
+  'Reforma do banheiro','Reforma da cozinha','Reforma completa','Construção de muro',
+  'Alvenaria e reboco','Troca de piso','Colocação de porcelanato','Revestimento de parede',
+  'Instalação elétrica','Troca de fiação','Instalação de chuveiro','Instalação de ar-condicionado',
+  'Manutenção de ar-condicionado','Encanamento e vazamento','Desentupimento','Troca de caixa d\'água',
+  'Limpeza completa','Limpeza pós-obra','Diarista','Passadoria',
+  'Montagem de móveis','Desmontagem de móveis','Instalação de prateleiras','Instalação de TV na parede',
+  'Manutenção geral','Pequenos reparos','Jardinagem','Poda de árvore',
+  'Instalação de portão','Serralheria','Marcenaria sob medida','Telhado e calha',
+  'Impermeabilização','Gesso e drywall','Forro de PVC','Mudança e frete'
 ];
 const SUGESTOES_ITEM=[
-  'Mão de obra','Material incluso','Tinta','Massa corrida','Cimento e areia',
-  'Fios e disjuntores','Tubos e conexões','Diária','Visita técnica','Frete / entrega',
+  'Mão de obra','Mão de obra por diária','Diária do ajudante','Material incluso','Material por conta do cliente',
+  'Tinta','Massa corrida','Selador / fundo','Lixas e fitas','Cimento e areia',
+  'Argamassa','Rejunte','Piso / porcelanato','Fios e disjuntores','Tomadas e interruptores',
+  'Tubos e conexões','Torneira','Vaso sanitário','Chuveiro','Caixa d\'água',
+  'Madeira','Parafusos e ferragens','Gesso','Forro de PVC','Telhas',
+  'Visita técnica','Frete / entrega','Retirada de entulho','Aluguel de equipamento',
   'Limpeza pós-obra','Garantia do serviço'
 ];
 function mostrarSugestoes(id){document.getElementById(id)?.classList.add('aberta');}
@@ -567,15 +575,6 @@ const SUGESTOES_PRAZO=['1 dia','2 dias','3 dias úteis','5 dias úteis','1 seman
 function usarSugestaoPrazo(texto){
   document.querySelector('[name="prazo"]').value=texto;
   atualizar();
-}
-function usarSugestaoValidade(n){
-  document.querySelector('[name="validade"]').value=n;
-  atualizar();
-}
-function renderSugestoesValidade(){
-  const el=$('#sug-validade'); if(!el)return;
-  el.innerHTML=[[0,'Sem validade'],[7,'7 dias'],[15,'15 dias'],[30,'30 dias'],[60,'60 dias']]
-    .map(([n,t])=>`<button type="button" class="sugestao" onclick="usarSugestaoValidade(${n})">${t}</button>`).join('');
 }
 function renderSugestoesPrazo(){
   const el=$('#sug-prazo'); if(!el)return;
@@ -639,8 +638,6 @@ function docHTML(d,numero,largura){
   const cols=compacto?'minmax(0,1fr) 30px 66px 72px':'minmax(0,1fr) 52px 96px 104px';
   const gapCols=compacto?6:10, padLinha=compacto?'11px 10px':'12px 14px';
   const hoje=new Date().toLocaleDateString('pt-BR');
-  const validade=parseInt(c.validade)||0;
-  const vence=new Date(Date.now()+validade*864e5).toLocaleDateString('pt-BR');
   const rotulo='font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#94A3B8;margin:0';
   const assinaturaHTML=assinatura?`
     <div style="margin-top:38px;text-align:center">
@@ -706,7 +703,7 @@ function docHTML(d,numero,largura){
     </div>`).join('')
     :'<p style="font-size:14px;color:#94A3B8;padding:16px 14px;margin:0">Adicione os itens do serviço...</p>';
 
-  return cabecalho('ORÇAMENTO',` · válido até ${vence}`)+`
+  return cabecalho('ORÇAMENTO','')+`
   <div style="padding:24px ${pad}px 0">
     <p style="${rotulo}">Cliente</p>
     <p style="font-weight:800;font-size:19px;margin:4px 0 0;color:#0F172A">${esc(c.cli_nome||'Nome do cliente')}</p>
@@ -727,7 +724,6 @@ function docHTML(d,numero,largura){
         <p style="margin:0"><b style="color:#0F172A">Pagamento:</b> ${esc(c.pagamento||'A combinar')}</p>
         ${c.prof_pix?`<p style="margin:0"><b style="color:#0F172A">Chave Pix:</b> ${esc(c.prof_pix)}</p>`:''}
         ${c.prazo?`<p style="margin:0"><b style="color:#0F172A">Prazo:</b> ${esc(c.prazo)}</p>`:''}
-        ${validade?`<p style="margin:0"><b style="color:#0F172A">Validade:</b> até ${vence} (${validade} dias)</p>`:''}
         ${c.obs?`<p style="color:#64748B;margin:6px 0 0">${esc(c.obs).replace(/\n/g,'<br>')}</p>`:''}
       </div>
       <div style="display:grid;gap:6px;font-size:13.5px">
@@ -1003,7 +999,7 @@ function importarBackup(e){
       if(!db||!Array.isArray(db.orcamentos))throw new Error('formato');
       gravarDB(db);
       logoProf=db.logo||'';assinatura=db.assinatura||'';
-      mostrarLogo();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();renderSugestoesValidade();atualizar();initPWA();
+      mostrarLogo();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
       showToast('Backup restaurado.');
     }catch(err){showToast('Arquivo de backup inválido.');}
   };
@@ -1121,8 +1117,6 @@ function enviarWhats(){
       `${c.prof_nome}${c.prof_profissao?' · '+c.prof_profissao:''}`
     ].join('\n');
   }else{
-    const validade=parseInt(c.validade)||0;
-    const vence=new Date(Date.now()+validade*864e5).toLocaleDateString('pt-BR');
     texto=[
       `Olá, ${c.cli_nome}! Segue o orçamento Nº ${orc.numero}:`,'',
       `*${c.titulo||'Serviço'}*`,
@@ -1133,7 +1127,6 @@ function enviarWhats(){
       `Pagamento: ${c.pagamento||'A combinar'}`,
       c.prof_pix?`Chave Pix: ${c.prof_pix}`:null,
       c.prazo?`Prazo: ${c.prazo}`:null,
-      validade?`Validade: até ${vence}`:null,
       c.obs?'':null,c.obs||null,'',
       `${c.prof_nome}${c.prof_profissao?' · '+c.prof_profissao:''}`
     ].filter(x=>x!==null).join('\n');
@@ -1291,7 +1284,7 @@ function initPWA(){
   initAssinatura();
   setModo(db.modo||'auto');
   if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if((lerDB().modo||'auto')==='auto')setModo('auto');});
-  atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();renderSugestoesValidade();atualizar();initPWA();
+  atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
   showView('inicio');
 })();
 </script>
