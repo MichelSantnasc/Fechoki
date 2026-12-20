@@ -912,7 +912,7 @@ function pintarFotoServico(){
 function numeroAtual(){
   const db=lerDB();
   const atual=db.orcamentos.find(o=>o.id===orcAtualId);
-  return atual?atual.numero:db.proximoNumero;
+  return atual?atual.numero:proximoNumeroSalvo();
 }
 function atualizar(){
   const d=coletar();
@@ -934,6 +934,11 @@ function lerDB(){
   return {proximoNumero:1,orcamentos:[],rascunho:null,profissional:{}};
 }
 function gravarDB(db){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}}
+const KEY_CONTADOR='fechoki-contador';
+function proximoNumeroSalvo(){
+  try{return Math.max(parseInt(localStorage.getItem(KEY_CONTADOR))||1,lerDB().proximoNumero||1);}catch(e){return lerDB().proximoNumero||1;}
+}
+function guardarContador(n){try{localStorage.setItem(KEY_CONTADOR,String(n));}catch(e){}}
 let saveTimer=null;
 function salvarRascunho(d){
   clearTimeout(saveTimer);
@@ -958,8 +963,8 @@ function salvarNoHistorico(){
   const d=coletar(),db=lerDB();
   let orc=db.orcamentos.find(o=>o.id===orcAtualId);
   if(!orc){
-    orc={id:Date.now(),numero:db.proximoNumero++,criadoEm:new Date().toISOString(),status:d.campos.tipo==='recibo'?'pago':'pendente'};
-    orcAtualId=orc.id;db.orcamentos.unshift(orc);
+    orc={id:Date.now(),numero:proximoNumeroSalvo(),criadoEm:new Date().toISOString(),status:d.campos.tipo==='recibo'?'pago':'pendente'};
+    orcAtualId=orc.id;db.proximoNumero=orc.numero+1;guardarContador(orc.numero+1);db.orcamentos.unshift(orc);
   }
   Object.assign(orc,{campos:d.campos,itens:d.itens,total:d.total,atualizadoEm:new Date().toISOString()});
   gravarDB(db);renderHistorico();renderRecentes();atualizarHero();
@@ -1030,6 +1035,7 @@ function linhaHTML(o){
     <button onclick="apagarOrcamento(${o.id})" aria-label="Apagar" style="background:none;border:none;color:var(--muted);cursor:pointer;padding:4px"><i class="fas fa-trash"></i></button>
   </div>
   <div style="display:flex;gap:8px;padding:0 4px">
+    <button class="filtro-chip" onclick="enviarDoHistorico(${o.id})"><i class="fas fa-paper-plane"></i> Enviar</button>
     <button class="filtro-chip" onclick="duplicarOrcamento(${o.id})"><i class="fas fa-copy"></i> Duplicar</button>
     ${recibo?'':`<button class="filtro-chip" onclick="reciboDoOrcamento(${o.id})"><i class="fas fa-receipt"></i> Gerar recibo</button>`}
     ${!recibo&&(o.status||'pendente')==='pendente'?`<button class="filtro-chip" onclick="cobrarWhats(${o.id})"><i class="fab fa-whatsapp"></i> Lembrar cliente</button>`:''}
@@ -1062,6 +1068,10 @@ function registrarPagamento(id){
   gravarDB(db);renderHistorico();renderRecentes();atualizarHero();
   showToast(faltaReceber(orc)<=0?'Quitado! 🎉':`Registrado. Falta ${moeda(faltaReceber(orc))}.`);
   if(confirm('Gerar recibo desse pagamento agora?'))reciboDoOrcamento(id,valor);
+}
+function enviarDoHistorico(id){
+  abrirOrcamento(id);
+  abrirEnviar();
 }
 function linhaWrap(o){return `<div style="display:grid;gap:7px">${linhaHTML(o)}</div>`;}
 function renderParados(){
