@@ -468,6 +468,11 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
         <h2><i class="fab fa-google"></i>Conta Google e nuvem</h2>
         <p style="color:var(--muted);font-size:13.5px;margin:0 0 14px">Entre com seu Google e seus orçamentos, recibos e fotos ficam salvos no <b>seu</b> Drive, numa pasta que só o Fechoki enxerga. Trocou de celular, entrou, tá tudo lá. Sem login, o app funciona normal neste aparelho.</p>
         <p id="google-status" style="font-weight:700;font-size:13.5px;margin:0 0 12px">Não conectado.</p>
+        <div id="google-erro" class="hidden" style="background:color-mix(in srgb,#DC2626 10%,transparent);border:1.5px solid #DC2626;border-radius:16px;padding:14px 16px;margin:0 0 12px">
+          <p style="font-weight:800;font-size:14px;margin:0;color:#DC2626">⚠️ Não consegui salvar na nuvem</p>
+          <p style="color:var(--muted);font-size:13px;margin:5px 0 12px">Seus dados estão seguros neste aparelho. Confira a internet e tente de novo.</p>
+          <button class="btn btn-primario" style="padding:11px 16px" onclick="tentarSyncDeNovo()">Tentar salvar de novo</button>
+        </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <button class="btn btn-primario" id="btn-google" onclick="entrarGoogle()"><i class="fab fa-google"></i> Entrar com Google</button>
           <button class="btn btn-suave hidden" id="btn-google-sair" onclick="sairGoogle()">Sair</button>
@@ -1237,6 +1242,12 @@ function cobrarWhats(id){
 /* ===== Google Drive (cofre do prestador) ===== */
 const GOOGLE_CLIENT_ID='839437586868-2e520umbnijhda6e1gsqpnf8lk56gpgu.apps.googleusercontent.com';
 let googleToken=null,googleArquivoId=null,googleTimer=null;
+function googleErro(mostrar){$('#google-erro')?.classList.toggle('hidden',!mostrar);}
+async function tentarSyncDeNovo(){
+  googleErro(false);
+  googleStatus('Tentando salvar na nuvem...',true);
+  await sincronizarGoogle(false);
+}
 function googleStatus(txt,conectado){
   const el=$('#google-status'); if(el)el.textContent=txt;
   $('#btn-google')?.classList.toggle('hidden',!!conectado);
@@ -1335,10 +1346,13 @@ async function sincronizarGoogle(primeira){
       }
     }
     await enviarGoogle();
+    googleErro(false);
     googleStatus('Conectado'+(localStorage.getItem('fechoki-google')?' como '+localStorage.getItem('fechoki-google'):'')+' · salvo no seu Drive ✓',true);
     if(primeira)showToast('Tudo salvo no seu Google Drive.');
   }catch(e){
-    googleStatus('Conectado, mas a sincronização falhou. Tenta de novo.',true);
+    googleStatus('Conectado, mas a última sincronização falhou.',true);
+    googleErro(true);
+    showToast('⚠️ Não salvou na nuvem. Dados seguros no aparelho.');
   }
 }
 async function enviarGoogle(){
@@ -1359,7 +1373,7 @@ async function enviarGoogle(){
 function agendarSyncGoogle(){
   if(!googleToken)return;
   clearTimeout(googleTimer);
-  googleTimer=setTimeout(()=>{enviarGoogle().then(()=>googleStatus('Conectado · salvo no seu Drive ✓',true)).catch(()=>{});},2500);
+  googleTimer=setTimeout(()=>{enviarGoogle().then(()=>{googleErro(false);googleStatus('Conectado'+(localStorage.getItem('fechoki-google')?' como '+localStorage.getItem('fechoki-google'):'')+' · salvo no seu Drive ✓',true);}).catch(()=>{googleErro(true);showToast('⚠️ Não salvou na nuvem. Dados seguros no aparelho.');});},2500);
 }
 function exportarBackup(){
   const blob=new Blob([JSON.stringify(lerDB(),null,2)],{type:'application/json'});
