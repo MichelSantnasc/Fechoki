@@ -556,6 +556,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
       <button class="btn btn-neutro" style="min-height:42px" onclick="fecharPreview()">Fechar ✕</button>
     </div>
     <div id="doc-mobile" class="doc" style="border-radius:20px;overflow:hidden"></div>
+    <div id="prev-acoes" style="display:none;gap:10px;margin-top:16px;flex-wrap:wrap"></div>
   </div>
 </div>
 
@@ -1101,7 +1102,7 @@ function linhaHTML(o){
   return `
   <div class="linha-orc" style="cursor:default">
     <div class="avatar-cli ${recibo?'recibo':''}">${esc((o.campos?.cli_nome||'?').trim().charAt(0).toUpperCase()||'?')}</div>
-    <button onclick="abrirOrcamento(${o.id})" style="flex:1;min-width:0;background:none;border:none;text-align:left;cursor:pointer;color:var(--ink);padding:0">
+    <button onclick="verDoHistorico(${o.id})" style="flex:1;min-width:0;background:none;border:none;text-align:left;cursor:pointer;color:var(--ink);padding:0">
       <p style="font-weight:700;font-size:15px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(o.campos?.cli_nome||'Cliente')}</p>
       <p style="font-size:12px;color:var(--muted);margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${recibo?'Recibo':'Orçamento'} Nº ${o.numero} · ${esc(o.campos?.titulo||o.campos?.recibo_ref||'')} · ${new Date(o.criadoEm).toLocaleDateString('pt-BR')}</p>
     </button>
@@ -1565,7 +1566,24 @@ function abrirEnviar(){
   $('#sheet-enviar').style.display='block';
 }
 function fecharEnviar(){$('#sheet-enviar').style.display='none';}
-function abrirPreview(){atualizar();$('#modal-prev').style.display='block';document.body.style.overflow='hidden';}
+function abrirPreview(){atualizar();$('#prev-acoes').style.display='none';$('#modal-prev').style.display='block';document.body.style.overflow='hidden';}
+function verDoHistorico(id){
+  const orc=lerDB().orcamentos.find(o=>o.id===id);
+  if(!orc)return;
+  orcAtualId=id;
+  aplicarDados(orc.campos,orc.itens);
+  atualizar();
+  const recibo=orc.campos?.tipo==='recibo';
+  const acoes=$('#prev-acoes');
+  acoes.style.display='flex';
+  acoes.innerHTML=`
+    <button class="btn btn-primario" style="flex:1.4" onclick="fecharPreview();showView('criar')"><i class="fas fa-pen"></i> Editar</button>
+    <button class="btn btn-zap" style="flex:1.4" onclick="fecharPreview();abrirEnviar()"><i class="fas fa-paper-plane"></i> Enviar</button>
+    ${recibo?'':`<button class="btn btn-neutro" style="flex:1" onclick="fecharPreview();reciboDoOrcamento(${id})"><i class="fas fa-receipt"></i> Recibo</button>`}
+    <button class="btn btn-neutro" style="flex:1" onclick="fecharPreview();duplicarOrcamento(${id})"><i class="fas fa-copy"></i> Duplicar</button>`;
+  $('#modal-prev').style.display='block';
+  document.body.style.overflow='hidden';
+}
 function fecharPreview(){$('#modal-prev').style.display='none';document.body.style.overflow='';}
 async function baixarPDF(){
   if(!conferir())return;
