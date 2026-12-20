@@ -368,6 +368,14 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
           <div><label class="lbl">Seu WhatsApp</label><input class="inp" name="prof_zap" inputmode="tel" placeholder="(84) 99999-0000" oninput="maskPhone(this)"></div>
           <div><label class="lbl">Cidade</label><input class="inp" name="prof_cidade" placeholder="Ex: Natal/RN"></div>
           <div class="inteira"><label class="lbl">Chave Pix (aparece no orçamento)</label><input class="inp" name="prof_pix" placeholder="CPF, telefone ou e-mail"></div>
+          <div class="inteira" style="display:flex;align-items:center;justify-content:space-between;gap:14px;background:color-mix(in srgb,var(--muted) 6%,transparent);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px">
+            <div><p style="font-weight:800;font-size:14px;margin:0">QR Code Pix no documento</p>
+            <p style="color:var(--muted);font-size:12.5px;margin:3px 0 0">Você escolhe: ligado, o orçamento vai com QR pra pagar. Desligado, vai só a chave.</p></div>
+            <button type="button" id="toggle-qr" onclick="alternarQR()" aria-label="Mostrar QR Code Pix"
+              style="width:56px;height:32px;border-radius:999px;border:none;cursor:pointer;flex-shrink:0;position:relative;background:color-mix(in srgb,var(--muted) 30%,transparent);transition:background .2s">
+              <span id="toggle-qr-bola" style="position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:left .2s"></span>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -766,7 +774,7 @@ function docHTML(d,numero,largura){
         <div style="display:flex;justify-content:space-between;color:#64748B"><span>Restante na entrega</span><span>${moeda(d.total-d.entrada)}</span></div>`:''}
       </div>
     </div>
-    ${(c.prof_pix&&d.total>0)?`<div style="display:flex;gap:16px;align-items:center;margin-top:24px;background:#F8FAFC;border:1px solid #EEF2F7;border-radius:16px;padding:16px">
+    ${(mostrarQR&&c.prof_pix&&d.total>0)?`<div style="display:flex;gap:16px;align-items:center;margin-top:24px;background:#F8FAFC;border:1px solid #EEF2F7;border-radius:16px;padding:16px">
       ${pixQR(c.prof_pix,d.entrada>0?d.entrada:d.total,c.prof_nome,c.prof_cidade)?`<img src="${pixQR(c.prof_pix,d.entrada>0?d.entrada:d.total,c.prof_nome,c.prof_cidade)}" style="width:104px;height:104px;flex-shrink:0" alt="QR Code Pix">`:''}
       <div style="min-width:0">
         <p style="font-weight:800;font-size:14px;margin:0;color:#0F172A">Pague com Pix</p>
@@ -801,6 +809,18 @@ function pixQR(chave,valor,nome,cidade){
     qr.make();
     return qr.createDataURL(5,8);
   }catch(e){return '';}
+}
+let mostrarQR=false;
+function pintarToggleQR(){
+  const t=$('#toggle-qr'),b=$('#toggle-qr-bola'); if(!t)return;
+  t.style.background=mostrarQR?'var(--esmeralda)':'color-mix(in srgb,var(--muted) 30%,transparent)';
+  b.style.left=mostrarQR?'28px':'4px';
+}
+function alternarQR(){
+  mostrarQR=!mostrarQR;
+  const db=lerDB();db.mostrarQR=mostrarQR;gravarDB(db);
+  pintarToggleQR();atualizar();
+  showToast(mostrarQR?'QR Code Pix ligado.':'QR Code Pix desligado.');
 }
 function numeroAtual(){
   const db=lerDB();
@@ -1089,7 +1109,7 @@ function importarBackup(e){
       if(!db||!Array.isArray(db.orcamentos))throw new Error('formato');
       gravarDB(db);
       logoProf=db.logo||'';assinatura=db.assinatura||'';
-      mostrarLogo();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
+      mostrarLogo();mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
       showToast('Backup restaurado.');
     }catch(err){showToast('Arquivo de backup inválido.');}
   };
@@ -1215,7 +1235,7 @@ function enviarWhats(){
       `*TOTAL: ${moeda(d.total)}*`,
       d.entrada>0?`Entrada (${d.entradaPct}%): ${moeda(d.entrada)} · Restante na entrega: ${moeda(d.total-d.entrada)}`:null,
       c.prof_pix?`Chave Pix: ${c.prof_pix}`:null,
-      c.prof_pix&&d.total>0?`Pix copia e cola (${d.entrada>0?'entrada':'total'}):\n${pixCopiaECola(c.prof_pix,d.entrada>0?d.entrada:d.total,c.prof_nome,c.prof_cidade)}`:null,
+      mostrarQR&&c.prof_pix&&d.total>0?`Pix copia e cola (${d.entrada>0?'entrada':'total'}):\n${pixCopiaECola(c.prof_pix,d.entrada>0?d.entrada:d.total,c.prof_nome,c.prof_cidade)}`:null,
       c.prof_zap?`✅ Pra aprovar, toque aqui: https://wa.me/55${c.prof_zap.replace(/\D/g,'')}?text=${encodeURIComponent('Aprovado o orçamento de '+moeda(d.total)+' ('+(c.titulo||'serviço')+'). Pode começar!')}`:null,
       c.prazo?`Prazo: ${c.prazo}`:null,
       c.obs?'':null,c.obs||null,'',
@@ -1375,7 +1395,7 @@ function initPWA(){
   initAssinatura();
   setModo(db.modo||'auto');
   if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if((lerDB().modo||'auto')==='auto')setModo('auto');});
-  atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
+  mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
   showView('inicio');
 })();
 </script>
