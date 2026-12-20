@@ -789,6 +789,7 @@ function docHTML(d,numero,largura){
       <p style="font-size:15px;line-height:1.65;color:#334155;margin:26px 0 0">
         Referente a <b style="color:#0F172A">${esc(c.recibo_ref||c.titulo||'serviço prestado')}</b>,
         pago via <b style="color:#0F172A">${esc(c.recibo_forma||'Pix')}</b>.</p>
+      ${c.recibo_parcial?`<p style="font-size:14px;margin:14px 0 0"><b style="color:#D97706">Pagamento parcial</b> de ${moeda(parseValor(c.recibo_total))} · <b style="color:#DC2626">restam ${moeda(parseValor(c.recibo_restante))}</b></p>`:''}
       <div style="display:flex;justify-content:flex-end;margin-top:26px">
         <div style="position:relative;width:${compacto?100:62}%;min-width:${compacto?0:240}px">
           <span style="position:absolute;left:-14px;top:-16px;transform:rotate(-7deg);border:2.5px solid ${cor};color:${cor};
@@ -1243,7 +1244,10 @@ function reciboDoOrcamento(id,valorParcela){
   if(!orc)return;
   orcAtualId=null;
   aplicarDados({...orc.campos,tipo:'recibo',recibo_valor:String(valorParcela||orc.total||'').replace('.',','),
-    recibo_ref:orc.campos.titulo||'',recibo_forma:'Pix'},orc.itens);
+    recibo_ref:orc.campos.titulo||'',recibo_forma:'Pix',
+    recibo_parcial:(valorParcela&&valorParcela<orc.total)?'1':'',
+    recibo_total:String(orc.total||'').replace('.',','),
+    recibo_restante:String(Math.max(0,(orc.total||0)-(valorParcela||orc.total||0))).replace('.',',')},orc.itens);
   atualizar();showView('criar');
   showToast('Recibo montado a partir do orçamento. Confira o valor.');
 }
@@ -1364,7 +1368,22 @@ async function sincronizarGoogle(primeira){
       const tLocal=local.atualizadoEm||0,tRemoto=remoto.atualizadoEm||0;
       const localVazio=!local.orcamentos||local.orcamentos.length===0;
       const remotoTem=Array.isArray(remoto.orcamentos)&&remoto.orcamentos.length>0;
-      if(remotoTem&&(localVazio||tRemoto>tLocal)){
+      if(remotoTem&&!localVazio){
+        const porId=new Map();
+        [...remoto.orcamentos,...local.orcamentos].forEach(o=>{
+          const atual=porId.get(o.id);
+          if(!atual||(o.atualizadoEm||o.criadoEm||'')>(atual.atualizadoEm||atual.criadoEm||''))porId.set(o.id,o);
+        });
+        const mesclado={...remoto,...local,orcamentos:[...porId.values()].sort((a,b)=>(b.criadoEm||'').localeCompare(a.criadoEm||'')),
+          proximoNumero:Math.max(local.proximoNumero||1,remoto.proximoNumero||1),atualizadoEm:Date.now()};
+        gravarDB(mesclado,true);guardarContador(mesclado.proximoNumero);
+        atualizar();renderHistorico();renderRecentes();renderParados();atualizarHero();
+        await enviarGoogle();
+        googleErro(false);
+        googleStatus('Conectado'+(localStorage.getItem('fechoki-google')?' como '+localStorage.getItem('fechoki-google'):'')+' · salvo no seu Drive ✓',true);
+        return;
+      }
+      if(remotoTem&&localVazio){
         gravarDB(remoto,true);
         if(remoto.proximoNumero)guardarContador(remoto.proximoNumero);
         aplicarDados(remoto.rascunho?.campos||{...remoto.profissional,tipo:'orcamento'},remoto.rascunho?.itens||null);
