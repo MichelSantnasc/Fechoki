@@ -304,7 +304,9 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
           <div style="border-top:1.5px dashed var(--line);margin-top:18px;padding-top:16px;display:grid;gap:14px">
             <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px">
               <div><label class="lbl">Desconto (R$)</label><input class="inp" name="desconto" inputmode="decimal" placeholder="0,00" oninput="atualizar()"></div>
-              <div><label class="lbl">Entrada / sinal (%)</label><input class="inp" name="entrada_pct" type="number" min="0" max="100" placeholder="Ex: 50" oninput="atualizar()"></div>
+              <div><label class="lbl">Opção completa (+ R$, opcional)</label><input class="inp" name="completo_extra" inputmode="decimal" placeholder="Ex: 400,00" oninput="atualizar()"></div>
+            <div><label class="lbl">O que a opção completa inclui</label><input class="inp" name="completo_desc" placeholder="Ex: Com material premium e garantia de 1 ano" oninput="atualizar()"></div>
+            <div><label class="lbl">Entrada / sinal (%)</label><input class="inp" name="entrada_pct" type="number" min="0" max="100" placeholder="Ex: 50" oninput="atualizar()"></div>
             </div>
           </div>
         </section>
@@ -401,6 +403,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
       <button class="filtro-chip" data-filtro="pago" onclick="setFiltro('pago')">Pagos</button>
       <button class="filtro-chip" data-filtro="recusado" onclick="setFiltro('recusado')">Recusados</button>
     </div>
+    <div id="resumo-historico" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px"></div>
     <div id="lista-historico" style="display:grid;gap:10px"></div>
   </section>
 
@@ -849,7 +852,19 @@ function docHTML(d,numero,largura){
         <div style="display:flex;justify-content:space-between;color:#64748B"><span>Restante na entrega</span><span>${moeda(d.total-d.entrada)}</span></div>`:''}
       </div>
     </div>
-    ${((mostrarQR||(mostrarPag&&c.pagamento==='QR Code Pix'))&&c.prof_pix&&d.total>0)?`<div style="display:flex;gap:16px;align-items:center;margin-top:24px;background:#F8FAFC;border:1px solid #EEF2F7;border-radius:16px;padding:16px">
+    ${parseValor(c.completo_extra)>0?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px">
+        <div style="border:1.5px solid #E2E8F0;border-radius:18px;padding:16px">
+          <p style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#94A3B8;margin:0">OPÇÃO BÁSICA</p>
+          <p style="font-size:22px;font-weight:800;color:#0F172A;margin:6px 0 0">${moeda(d.total)}</p>
+          <p style="font-size:12.5px;color:#64748B;margin:5px 0 0">Como descrito acima.</p>
+        </div>
+        <div style="border:2px solid ${cor};border-radius:18px;padding:16px;background:${cor}0D">
+          <p style="font-size:11px;font-weight:800;letter-spacing:.08em;color:${cor};margin:0">OPÇÃO COMPLETA ★</p>
+          <p style="font-size:22px;font-weight:800;color:#0F172A;margin:6px 0 0">${moeda(d.total+parseValor(c.completo_extra))}</p>
+          <p style="font-size:12.5px;color:#64748B;margin:5px 0 0">${esc(c.completo_desc||'Com os extras combinados.')}</p>
+        </div>
+      </div>`:''}
+      ${((mostrarQR||(mostrarPag&&c.pagamento==='QR Code Pix'))&&c.prof_pix&&d.total>0)?`<div style="display:flex;gap:16px;align-items:center;margin-top:24px;background:#F8FAFC;border:1px solid #EEF2F7;border-radius:16px;padding:16px">
       ${pixQR(c.prof_pix,d.entrada>0?d.entrada:d.total,c.prof_nome,c.prof_cidade)?`<img src="${pixQR(c.prof_pix,d.entrada>0?d.entrada:d.total,c.prof_nome,c.prof_cidade)}" style="width:104px;height:104px;flex-shrink:0" alt="QR Code Pix">`:''}
       <div style="min-width:0">
         <p style="font-weight:800;font-size:14px;margin:0;color:#0F172A">Pague com Pix</p>
@@ -1102,7 +1117,7 @@ function registrarPagamento(id){
   else if((orc.status||'pendente')==='pendente')orc.status='aprovado';
   gravarDB(db);renderHistorico();renderRecentes();atualizarHero();
   showToast(faltaReceber(orc)<=0?'Quitado! 🎉':`Registrado. Falta ${moeda(faltaReceber(orc))}.`);
-  if(confirm('Gerar recibo desse pagamento agora?'))reciboDoOrcamento(id,valor);
+  reciboDoOrcamento(id,valor);abrirEnviar();showToast('Recibo do pagamento pronto pra enviar.');
 }
 function enviarDoHistorico(id){
   abrirOrcamento(id);
@@ -1134,7 +1149,19 @@ function setFiltro(f){
   $$('.filtro-chip').forEach(c=>c.classList.toggle('ativo',c.dataset.filtro===f));
   renderHistorico();
 }
+function renderResumoHistorico(){
+  const agora=new Date();
+  const doMes=lerDB().orcamentos.filter(o=>{const dt=new Date(o.criadoEm);return dt.getMonth()===agora.getMonth()&&dt.getFullYear()===agora.getFullYear()&&o.campos?.tipo!=='recibo';});
+  const vendido=doMes.filter(o=>o.status!=='recusado').reduce((t,o)=>t+(o.total||0),0);
+  const recebido=doMes.reduce((t,o)=>t+recebidoDe(o),0);
+  const receber=doMes.filter(o=>o.status==='aprovado'||(o.pagamentos||[]).length).reduce((t,o)=>t+faltaReceber(o),0);
+  const cel=(rotulo,valor,cor)=>`<div class="card" style="padding:14px;text-align:center">
+    <p style="font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--muted);margin:0">${rotulo}</p>
+    <p style="font-size:17px;font-weight:800;color:${cor};margin:5px 0 0;white-space:nowrap">${moeda(valor).replace(',00','')}</p></div>`;
+  $('#resumo-historico').innerHTML=cel('VENDIDO NO MÊS',vendido,'var(--ink)')+cel('RECEBIDO',recebido,'var(--esmeralda)')+cel('A RECEBER',receber,'#D97706');
+}
 function renderHistorico(){
+  renderResumoHistorico();
   const db=lerDB();
   const busca=($('#busca')?.value||'').toLowerCase().trim();
   const visiveis=db.orcamentos.filter(o=>{
@@ -1527,6 +1554,7 @@ function enviarWhats(){
       d.desconto>0?`Desconto: − ${moeda(d.desconto)}`:null,'',
       `*TOTAL: ${moeda(d.total)}*`,
       (mostrarPag&&d.entrada>0)?`Entrada (${d.entradaPct}%): ${moeda(d.entrada)} · Restante na entrega: ${moeda(d.total-d.entrada)}`:null,
+      parseValor(c.completo_extra)>0?`Opção básica: ${moeda(d.total)}\nOpção completa: ${moeda(d.total+parseValor(c.completo_extra))}${c.completo_desc?' ('+c.completo_desc+')':''}`:null,
       (mostrarValidade&&parseInt(c.validade_dias)>0)?`Válido até ${new Date(Date.now()+parseInt(c.validade_dias)*864e5).toLocaleDateString('pt-BR')}`:null,
       (mostrarPag&&c.pagamento)?`Pagamento: ${c.pagamento}`:null,
       (mostrarPag&&c.pagamento&&c.prof_pix)?`Chave Pix: ${c.prof_pix}`:null,
