@@ -230,6 +230,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
       </button>
     </div>
 
+    <div id="bloco-parados"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin:26px 2px 12px">
       <h2 class="logo" style="font-size:20px;margin:0">Recentes</h2>
       <button onclick="showView('historico')" style="background:none;border:none;color:var(--esmeralda);font-weight:800;font-size:13px;cursor:pointer">Ver todos</button>
@@ -327,6 +328,13 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
               </button>
             </div>
             <div><label class="lbl">Data combinada do serviço</label><input class="inp" name="data_servico" type="date" onchange="atualizar()"></div>
+            <div class="inteira"><label class="lbl">Foto do serviço (opcional)</label>
+              <div style="display:flex;gap:10px;align-items:center">
+                <label class="btn btn-suave" style="cursor:pointer;padding:12px 16px"><i class="fas fa-camera"></i> Adicionar foto
+                  <input type="file" accept="image/*" style="display:none" onchange="fotoServico(this)"></label>
+                <img id="foto-previa" alt="" style="display:none;width:56px;height:56px;object-fit:cover;border-radius:14px">
+                <button type="button" id="foto-remover" class="btn btn-suave" style="display:none;padding:12px 14px" onclick="removerFotoServico()">Remover</button>
+              </div></div>
             <div class="inteira"><label class="lbl">Observações</label>
               <textarea class="inp" name="obs" rows="3" placeholder="Ex: Material incluso. Garantia de 90 dias do serviço." oninput="atualizar()"></textarea></div>
           </div>
@@ -519,7 +527,7 @@ function showView(nome){
   $$('.view').forEach(v=>v.classList.toggle('ativa',v.id==='view-'+nome));
   $$('.nav-item').forEach(n=>n.classList.toggle('ativo',n.dataset.nav===nome));
   window.scrollTo({top:0});
-  if(nome==='inicio'){atualizarHero();renderRecentes();}
+  if(nome==='inicio'){atualizarHero();renderRecentes();renderParados();}
   if(nome==='historico')renderHistorico();
 }
 function comecarNovo(tipo){
@@ -680,6 +688,7 @@ function coletar(){
   const desconto=Math.min(parseValor(campos.desconto),subtotal);
   const total=campos.tipo==='recibo'?parseValor(campos.recibo_valor):Math.max(0,subtotal-desconto);
   const entradaPct=Math.min(100,Math.max(0,parseValor(campos.entrada_pct)));
+  campos.foto_servico=fotoServicoData;
   return {campos,itens,subtotal,desconto,total,entradaPct,entrada:total*entradaPct/100};
 }
 
@@ -784,6 +793,7 @@ function docHTML(d,numero,largura){
         ${(mostrarPag&&c.pagamento&&c.prof_pix)?`<p style="margin:0"><b style="color:#0F172A">Chave Pix:</b> ${esc(c.prof_pix)}</p>`:''}
         ${c.prazo?`<p style="margin:0"><b style="color:#0F172A">Prazo:</b> ${esc(c.prazo)}</p>`:''}
         ${c.data_servico?`<p style="margin:0"><b style="color:#0F172A">Data combinada:</b> ${new Date(c.data_servico+'T12:00:00').toLocaleDateString('pt-BR')}</p>`:''}
+        ${c.foto_servico?`<img src="${c.foto_servico}" alt="Foto do serviço" style="width:100%;max-height:300px;object-fit:cover;border-radius:18px;margin:18px 0 4px">`:''}
         ${c.obs?`<p style="color:#64748B;margin:6px 0 0">${esc(c.obs).replace(/\n/g,'<br>')}</p>`:''}
       </div>
       <div style="display:grid;gap:6px;font-size:13.5px">
@@ -856,6 +866,27 @@ function alternarQR(){
   pintarToggleQR();atualizar();
   showToast(mostrarQR?'QR Code Pix ligado.':'QR Code Pix desligado.');
 }
+let fotoServicoData='';
+function fotoServico(input){
+  const arq=input.files&&input.files[0]; if(!arq)return;
+  const img=new Image();
+  img.onload=()=>{
+    const escala=Math.min(1,900/img.width);
+    const cv=document.createElement('canvas');
+    cv.width=Math.round(img.width*escala);cv.height=Math.round(img.height*escala);
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    fotoServicoData=cv.toDataURL('image/jpeg',0.82);
+    pintarFotoServico();atualizar();
+  };
+  img.src=URL.createObjectURL(arq);
+}
+function removerFotoServico(){fotoServicoData='';pintarFotoServico();atualizar();}
+function pintarFotoServico(){
+  const img=$('#foto-previa'),btn=$('#foto-remover'); if(!img)return;
+  img.src=fotoServicoData||'';
+  img.style.display=fotoServicoData?'block':'none';
+  btn.style.display=fotoServicoData?'block':'none';
+}
 function numeroAtual(){
   const db=lerDB();
   const atual=db.orcamentos.find(o=>o.id===orcAtualId);
@@ -893,7 +924,7 @@ function salvarRascunho(d){
     gravarDB(db);
   },400);
 }
-function aplicarDados(campos,itens){
+function aplicarDados(campos,itens){fotoServicoData=campos.foto_servico||'';pintarFotoServico();
   $$('[name]').forEach(el=>{if(campos&&campos[el.name]!==undefined)el.value=campos[el.name];});
   setTipo(campos?.tipo||'orcamento',true);
   if(campos?.cor)setCor(campos.cor,true);
@@ -1011,6 +1042,22 @@ function registrarPagamento(id){
   if(confirm('Gerar recibo desse pagamento agora?'))reciboDoOrcamento(id,valor);
 }
 function linhaWrap(o){return `<div style="display:grid;gap:7px">${linhaHTML(o)}</div>`;}
+function renderParados(){
+  const agora=Date.now();
+  const parados=lerDB().orcamentos.filter(o=>o.campos?.tipo!=='recibo'&&(o.status||'pendente')==='pendente'&&(agora-new Date(o.criadoEm).getTime())>2*864e5);
+  $('#bloco-parados').innerHTML=parados.length?`
+    <div style="margin:26px 2px 12px"><h2 class="logo" style="font-size:20px;margin:0">Esperando resposta</h2>
+    <p style="color:var(--muted);font-size:13px;margin:4px 0 0">Orçamento parado é dinheiro parado. Um toque pra lembrar o cliente.</p></div>
+    <div style="display:grid;gap:10px">${parados.map(o=>{
+      const dias=Math.floor((agora-new Date(o.criadoEm).getTime())/864e5);
+      return `<div class="card" style="display:flex;align-items:center;gap:14px;padding:16px">
+        <div style="flex:1;min-width:0">
+          <p style="font-weight:800;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(o.campos?.cli_nome||'Cliente')} · ${moeda(o.total||0)}</p>
+          <p style="color:#D97706;font-size:12.5px;font-weight:700;margin:3px 0 0">Parado há ${dias} dia${dias>1?'s':''} · ${esc(o.campos?.titulo||'')}</p>
+        </div>
+        <button class="btn btn-primario" style="padding:12px 16px;flex-shrink:0" onclick="cobrarWhats(${o.id})"><i class="fab fa-whatsapp"></i> Lembrar</button>
+      </div>`;}).join('')}</div>`:'';
+}
 function renderRecentes(){
   const db=lerDB();
   $('#lista-recentes').innerHTML=db.orcamentos.length?db.orcamentos.slice(0,4).map(linhaWrap).join(''):vazioHTML();
@@ -1143,7 +1190,7 @@ function importarBackup(e){
       if(!db||!Array.isArray(db.orcamentos))throw new Error('formato');
       gravarDB(db);
       logoProf=db.logo||'';assinatura=db.assinatura||'';
-      mostrarLogo();mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
+      mostrarLogo();mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
       showToast('Backup restaurado.');
     }catch(err){showToast('Arquivo de backup inválido.');}
   };
@@ -1432,7 +1479,7 @@ function initPWA(){
   initAssinatura();
   setModo(db.modo||'auto');
   if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if((lerDB().modo||'auto')==='auto')setModo('auto');});
-  mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
+  mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
   showView('inicio');
 })();
 </script>
