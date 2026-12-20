@@ -40,7 +40,10 @@ body[data-modo="escuro"][data-tipo="recibo"]{--acento-claro:#1E3A8A;}
 *{font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent;box-sizing:border-box;}
 html,body{overflow-x:hidden;max-width:100vw;}
 img{max-width:100%;}
-.shell,.view,.card,.criar-grid,#formulario{min-width:0;max-width:100%;}
+.shell,.view,.card,.criar-grid,#formulario,.criar-grid>*,.previa-pc{min-width:0;max-width:100%;}
+.card{overflow:hidden;}
+.sugestoes{max-width:100%;}
+.sugestao.marcada{background:var(--acento);color:#fff;border-color:var(--acento);}
 .doc{overflow:hidden;word-break:break-word;}
 .doc p{overflow-wrap:break-word;}
 .grade{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);}
@@ -202,7 +205,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
       <p style="font-size:11px;color:var(--muted);text-align:center;margin:8px 0 0">Total orçado nos últimos 6 meses</p>
     </div>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px">
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:16px">
       <button class="card acao-rapida" onclick="comecarNovo('orcamento')">
         <span class="icone" style="background:var(--esmeralda-claro);color:var(--esmeralda)"><i class="fas fa-file-invoice-dollar"></i></span>
         <span><b style="display:block;font-size:16px">Novo orçamento</b>
@@ -246,9 +249,9 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
           <div class="grade">
             <div><label class="lbl">Nome do cliente *</label><input class="inp" name="cli_nome" placeholder="Ex: Dona Maria"></div>
             <div><label class="lbl">WhatsApp do cliente</label><input class="inp" name="cli_zap" inputmode="tel" placeholder="(84) 98888-0000" oninput="maskPhone(this)"></div>
-            <div class="inteira"><label class="lbl">Serviço / título *</label>
+            <div class="inteira"><label class="lbl">Serviço / título * <span style="text-transform:none;letter-spacing:0;font-weight:600">(pode marcar mais de um)</span></label>
               <input class="inp" name="titulo" placeholder="Escolha ou escreva o serviço" autocomplete="off"
-                onfocus="mostrarSugestoes('sug-titulo')" onblur="esconderSugestoes('sug-titulo')">
+                onfocus="mostrarSugestoes('sug-titulo');marcarSugestoesTitulo()" oninput="marcarSugestoesTitulo();atualizar()">
               <div class="sugestoes" id="sug-titulo"></div>
             </div>
           </div>
@@ -263,7 +266,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
           </div>
           <div id="itens" style="display:grid;gap:12px"></div>
           <button class="btn btn-suave" style="width:100%;margin-top:14px;border:2px dashed color-mix(in srgb,var(--acento) 45%,transparent);background:transparent" onclick="addItem()"><i class="fas fa-plus"></i> Adicionar item</button>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px">
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:16px">
             <div><label class="lbl">Desconto (R$)</label><input class="inp" name="desconto" inputmode="decimal" placeholder="0,00" oninput="atualizar()"></div>
             <div><label class="lbl">Entrada / sinal (%)</label><input class="inp" name="entrada_pct" type="number" min="0" max="100" placeholder="Ex: 50" oninput="atualizar()"></div>
           </div>
@@ -286,11 +289,14 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
         <section class="card" id="sec-condicoes">
           <h2><i class="fas fa-file-contract"></i>Condições<span class="passo">Passo 3</span></h2>
           <div class="grade">
-            <div><label class="lbl">Validade (dias)</label><input class="inp" name="validade" type="number" min="1" value="15" oninput="atualizar()"></div>
-            <div><label class="lbl">Prazo do serviço</label><input class="inp" name="prazo" placeholder="Ex: 3 dias úteis"></div>
+            <div><label class="lbl">Validade (dias)</label><input class="inp" name="validade" type="number" min="0" value="0" oninput="atualizar()"></div>
+            <div><label class="lbl">Prazo do serviço</label>
+              <input class="inp" name="prazo" placeholder="Escolha ou escreva o prazo" autocomplete="off"
+                onfocus="mostrarSugestoes('sug-prazo')" onblur="esconderSugestoes('sug-prazo')" oninput="atualizar()">
+              <div class="sugestoes" id="sug-prazo"></div></div>
             <div class="inteira"><label class="lbl">Forma de pagamento</label>
               <select class="inp" name="pagamento" onchange="atualizar()">
-                <option>Pix</option><option>Dinheiro</option><option>Cartão de crédito</option>
+                <option selected>Pix</option><option>Dinheiro</option><option>Cartão de crédito</option>
                 <option>Pix ou dinheiro</option><option>A combinar</option>
               </select></div>
             <div class="inteira"><label class="lbl">Observações</label>
@@ -304,7 +310,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
             <span id="barra-total" style="font-size:26px;font-weight:800;letter-spacing:-.02em">R$ 0,00</span>
           </div>
           <p id="total-entrada" style="text-align:right;font-size:12px;font-weight:700;color:var(--acento);margin:-6px 4px 10px"></p>
-          <div style="display:grid;grid-template-columns:1fr 1.6fr;gap:10px">
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px">
             <button class="btn btn-neutro" onclick="abrirPreview()"><i class="fas fa-eye"></i> Ver</button>
             <button class="btn btn-zap" onclick="abrirEnviar()"><i class="fas fa-paper-plane"></i> Enviar</button>
           </div>
@@ -528,8 +534,16 @@ const SUGESTOES_ITEM=[
 function mostrarSugestoes(id){document.getElementById(id)?.classList.add('aberta');}
 function esconderSugestoes(id){setTimeout(()=>document.getElementById(id)?.classList.remove('aberta'),180);}
 function usarSugestaoTitulo(texto){
-  document.querySelector('[name="titulo"]').value=texto;
+  const campo=document.querySelector('[name="titulo"]');
+  let partes=campo.value.split(' + ').map(x=>x.trim()).filter(Boolean);
+  partes=partes.includes(texto)?partes.filter(x=>x!==texto):[...partes,texto];
+  campo.value=partes.join(' + ');
+  marcarSugestoesTitulo();
   atualizar();
+}
+function marcarSugestoesTitulo(){
+  const partes=(document.querySelector('[name="titulo"]')?.value||'').split(' + ').map(x=>x.trim());
+  $$('#sug-titulo .sugestao').forEach(b=>b.classList.toggle('marcada',partes.includes(b.textContent.trim())));
 }
 function usarSugestaoItem(btn,texto){
   const it=btn.closest('.item');
@@ -538,13 +552,23 @@ function usarSugestaoItem(btn,texto){
   it.querySelector('.item-valor').focus();
   atualizar();
 }
+const SUGESTOES_PRAZO=['1 dia','2 dias','3 dias úteis','5 dias úteis','1 semana','15 dias','1 mês','A combinar'];
+function usarSugestaoPrazo(texto){
+  document.querySelector('[name="prazo"]').value=texto;
+  atualizar();
+}
+function renderSugestoesPrazo(){
+  const el=$('#sug-prazo'); if(!el)return;
+  el.innerHTML=SUGESTOES_PRAZO.map(x=>
+    `<button type="button" class="sugestao" onclick="usarSugestaoPrazo('${x}')">${x}</button>`).join('');
+}
 function renderSugestoesTitulo(){
   $('#sug-titulo').innerHTML=SUGESTOES_TITULO.map(x=>
     `<button type="button" class="sugestao" onclick="usarSugestaoTitulo('${x}')">${x}</button>`).join('');
 }
 
 /* ===== itens e coleta ===== */
-function addItem(desc='',qtd=1,valor=''){
+function addItem(desc='',qtd=0,valor=''){
   const div=document.createElement('div');
   div.className='item';
   div.innerHTML=`
@@ -587,7 +611,7 @@ function docHTML(d,numero,largura){
   const cols=compacto?'minmax(0,1fr) 30px 66px 72px':'minmax(0,1fr) 52px 96px 104px';
   const gapCols=compacto?6:10, padLinha=compacto?'11px 10px':'12px 14px';
   const hoje=new Date().toLocaleDateString('pt-BR');
-  const validade=parseInt(c.validade)||15;
+  const validade=parseInt(c.validade)||0;
   const vence=new Date(Date.now()+validade*864e5).toLocaleDateString('pt-BR');
   const rotulo='font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#94A3B8;margin:0';
   const assinaturaHTML=assinatura?`
@@ -675,7 +699,7 @@ function docHTML(d,numero,largura){
         <p style="margin:0"><b style="color:#0F172A">Pagamento:</b> ${esc(c.pagamento||'A combinar')}</p>
         ${c.prof_pix?`<p style="margin:0"><b style="color:#0F172A">Chave Pix:</b> ${esc(c.prof_pix)}</p>`:''}
         ${c.prazo?`<p style="margin:0"><b style="color:#0F172A">Prazo:</b> ${esc(c.prazo)}</p>`:''}
-        <p style="margin:0"><b style="color:#0F172A">Validade:</b> até ${vence} (${validade} dias)</p>
+        ${validade?`<p style="margin:0"><b style="color:#0F172A">Validade:</b> até ${vence} (${validade} dias)</p>`:''}
         ${c.obs?`<p style="color:#64748B;margin:6px 0 0">${esc(c.obs).replace(/\n/g,'<br>')}</p>`:''}
       </div>
       <div style="display:grid;gap:6px;font-size:13.5px">
@@ -754,7 +778,7 @@ function novoOrcamento(tipo='orcamento'){
   const db=lerDB();
   orcAtualId=null;
   aplicarDados({cli_nome:'',cli_zap:'',titulo:'',desconto:'',entrada_pct:'',prazo:'',obs:'',
-    recibo_valor:'',recibo_ref:'',...db.profissional,tipo,validade:15,pagamento:'Pix',recibo_forma:'Pix'},null);
+    recibo_valor:'',recibo_ref:'',...db.profissional,tipo,validade:0,pagamento:'Pix',recibo_forma:'Pix'},null);
   atualizar();
 }
 
@@ -953,7 +977,7 @@ function importarBackup(e){
       if(!db||!Array.isArray(db.orcamentos))throw new Error('formato');
       gravarDB(db);
       logoProf=db.logo||'';assinatura=db.assinatura||'';
-      mostrarLogo();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();atualizar();initPWA();
+      mostrarLogo();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
       showToast('Backup restaurado.');
     }catch(err){showToast('Arquivo de backup inválido.');}
   };
@@ -1071,7 +1095,7 @@ function enviarWhats(){
       `${c.prof_nome}${c.prof_profissao?' · '+c.prof_profissao:''}`
     ].join('\n');
   }else{
-    const validade=parseInt(c.validade)||15;
+    const validade=parseInt(c.validade)||0;
     const vence=new Date(Date.now()+validade*864e5).toLocaleDateString('pt-BR');
     texto=[
       `Olá, ${c.cli_nome}! Segue o orçamento Nº ${orc.numero}:`,'',
@@ -1083,7 +1107,7 @@ function enviarWhats(){
       `Pagamento: ${c.pagamento||'A combinar'}`,
       c.prof_pix?`Chave Pix: ${c.prof_pix}`:null,
       c.prazo?`Prazo: ${c.prazo}`:null,
-      `Validade: até ${vence}`,
+      validade?`Validade: até ${vence}`:null,
       c.obs?'':null,c.obs||null,'',
       `${c.prof_nome}${c.prof_profissao?' · '+c.prof_profissao:''}`
     ].filter(x=>x!==null).join('\n');
@@ -1234,14 +1258,14 @@ function initPWA(){
     orcAtualId=db.rascunho.id||null;
     aplicarDados(db.rascunho.campos,db.rascunho.itens);
   }else{
-    aplicarDados({...db.profissional,tipo:'orcamento',validade:15,pagamento:'Pix',recibo_forma:'Pix'},null);
+    aplicarDados({...db.profissional,tipo:'orcamento',validade:0,pagamento:'Pix',recibo_forma:'Pix'},null);
   }
   mostrarLogo();
   $$('[name]').forEach(el=>el.addEventListener('input',atualizar));
   initAssinatura();
   setModo(db.modo||'auto');
   if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if((lerDB().modo||'auto')==='auto')setModo('auto');});
-  atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();atualizar();initPWA();
+  atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
   showView('inicio');
 })();
 </script>
