@@ -136,7 +136,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
 .hero .mini{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:14px;}
 .acao-rapida{display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;width:100%;cursor:pointer;}
 .acao-rapida .icone{width:46px;height:46px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:19px;}
-.linha-orc{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:var(--surface);
+.linha-orc{display:flex;align-items:center;gap:13px;width:100%;box-sizing:border-box;min-width:0;text-align:left;background:var(--surface);
   border:1px solid var(--line);border-radius:18px;padding:14px;cursor:pointer;color:var(--ink);box-shadow:var(--sombra);}
 
 /* criar */
@@ -144,7 +144,6 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
 @media(min-width:1024px){.criar-grid{grid-template-columns:minmax(0,1fr) 460px;align-items:start;}
   .previa-pc{position:sticky;top:96px;}}
 @media(max-width:1023px){.previa-pc{display:none;}}
-.item{border:1px solid var(--line);border-radius:18px;padding:14px;background:color-mix(in srgb,var(--muted) 5%,transparent);}
 .item .grid{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:12px;align-items:end;margin-top:12px;}
 .item{background:color-mix(in srgb,var(--muted) 5%,transparent);border:1.5px solid var(--line);border-radius:18px;padding:16px;}
 @media(max-width:560px){
@@ -1048,7 +1047,7 @@ function linhaHTML(o){
     </div>
     <button onclick="apagarOrcamento(${o.id})" aria-label="Apagar" style="background:none;border:none;color:var(--muted);cursor:pointer;padding:4px"><i class="fas fa-trash"></i></button>
   </div>
-  <div style="display:flex;gap:8px;padding:0 4px">
+  <div style="display:flex;gap:8px;padding:0 4px;flex-wrap:wrap">
     <button class="filtro-chip" onclick="enviarDoHistorico(${o.id})"><i class="fas fa-paper-plane"></i> Enviar</button>
     <button class="filtro-chip" onclick="duplicarOrcamento(${o.id})"><i class="fas fa-copy"></i> Duplicar</button>
     ${recibo?'':`<button class="filtro-chip" onclick="reciboDoOrcamento(${o.id})"><i class="fas fa-receipt"></i> Gerar recibo</button>`}
