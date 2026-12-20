@@ -256,7 +256,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
             <div><label class="lbl">WhatsApp do cliente</label><input class="inp" name="cli_zap" inputmode="tel" placeholder="(84) 98888-0000" oninput="maskPhone(this)"></div>
             <div class="inteira"><label class="lbl">Serviço / título * <span style="text-transform:none;letter-spacing:0;font-weight:600">(pode marcar mais de um)</span></label>
               <input class="inp" name="titulo" placeholder="Escolha ou escreva o serviço" autocomplete="off"
-                onfocus="mostrarSugestoes('sug-titulo');marcarSugestoesTitulo()" oninput="marcarSugestoesTitulo();atualizar()">
+                onfocus="mostrarSugestoes('sug-titulo');marcarSugestoesTitulo()" onblur="esconderSugestoes('sug-titulo')" oninput="marcarSugestoesTitulo();atualizar()">
               <div id="titulo-selecionados" style="display:none;flex-wrap:wrap;gap:8px;margin-top:10px"></div>
               <div class="sugestoes" id="sug-titulo"></div>
             </div>
