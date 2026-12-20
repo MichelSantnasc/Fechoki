@@ -346,6 +346,16 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
               <select class="inp" name="recibo_forma" onchange="atualizar()">
                 <option>Pix</option><option>Dinheiro</option><option>Cartão de crédito</option><option>Transferência</option>
               </select></div>
+            <div><label class="lbl">Valor total do serviço (R$)</label><input class="inp" name="recibo_total_servico" inputmode="decimal" placeholder="Ex: 1.300,00" oninput="atualizar()"></div>
+            <div><label class="lbl">Já tinha pago antes (R$)</label><input class="inp" name="recibo_ja_pago" inputmode="decimal" placeholder="0,00" oninput="atualizar()"></div>
+            <div class="inteira" style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:color-mix(in srgb,var(--muted) 6%,transparent);border:1.5px solid var(--line);border-radius:16px;padding:12px 14px">
+              <div><p style="font-weight:800;font-size:13.5px;margin:0">Mostrar quanto falta no recibo</p>
+              <p style="color:var(--muted);font-size:12px;margin:2px 0 0">Você escolhe: o cliente vê quanto já pagou e quanto resta.</p></div>
+              <button type="button" id="toggle-saldo" onclick="alternarSaldo()" aria-label="Mostrar quanto falta no recibo"
+                style="width:56px;height:32px;border-radius:999px;border:none;cursor:pointer;flex-shrink:0;position:relative;background:color-mix(in srgb,var(--muted) 30%,transparent);transition:background .2s">
+                <span id="toggle-saldo-bola" style="position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:left .2s"></span>
+              </button>
+            </div>
             <div class="inteira"><label class="lbl">Referente a *</label>
               <input class="inp" name="recibo_ref" placeholder="Ex: Pintura da sala e do quarto" oninput="atualizar()"></div>
           </div>
@@ -831,6 +841,16 @@ function docHTML(d,numero,largura){
       <p style="font-size:15px;line-height:1.65;color:#334155;margin:26px 0 0">
         Referente a <b style="color:#0F172A">${esc(c.recibo_ref||c.titulo||'serviço prestado')}</b>,
         pago via <b style="color:#0F172A">${esc(c.recibo_forma||'Pix')}</b>.</p>
+      ${(mostrarSaldo&&parseValor(c.recibo_total_servico)>0)?(()=>{const tot=parseValor(c.recibo_total_servico),ja=parseValor(c.recibo_ja_pago),agora=d.total,pago=ja+agora,falta=Math.max(0,tot-pago);
+        return `<div style="border:1.5px solid #E2E8F0;border-radius:18px;padding:16px;margin-top:18px">
+          <div style="display:flex;justify-content:space-between;font-size:14px;color:#475569"><span>Valor total do serviço</span><b style="color:#0F172A">${moeda(tot)}</b></div>
+          ${ja>0?`<div style="display:flex;justify-content:space-between;font-size:14px;color:#475569;margin-top:7px"><span>Já pago antes</span><span>${moeda(ja)}</span></div>`:''}
+          <div style="display:flex;justify-content:space-between;font-size:14px;color:#475569;margin-top:7px"><span>Pago agora</span><span>${moeda(agora)}</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:15px;margin-top:10px;padding-top:10px;border-top:1.5px dashed #E2E8F0">
+            <b style="color:#0F172A">Total pago</b><b style="color:${cor}">${moeda(pago)}</b></div>
+          <div style="display:flex;justify-content:space-between;font-size:15px;margin-top:7px">
+            <b style="color:#0F172A">${falta>0?'Ainda falta':'Quitado ✓'}</b><b style="color:${falta>0?'#DC2626':cor}">${moeda(falta)}</b></div>
+        </div>`;})():''}
       ${c.recibo_parcial?`<p style="font-size:14px;margin:14px 0 0"><b style="color:#D97706">Pagamento parcial</b> de ${moeda(parseValor(c.recibo_total))} · <b style="color:#DC2626">restam ${moeda(parseValor(c.recibo_restante))}</b></p>`:''}
       <div style="display:flex;justify-content:flex-end;margin-top:26px">
         <div style="position:relative;width:${compacto?100:62}%;min-width:${compacto?0:240}px">
@@ -947,7 +967,17 @@ function pixQR(chave,valor,nome,cidade){
     return qr.createDataURL(5,8);
   }catch(e){return '';}
 }
-let mostrarQR=false,mostrarPag=false,mostrarValidade=false;
+let mostrarQR=false,mostrarPag=false,mostrarValidade=false,mostrarSaldo=false;
+function pintarToggleSaldo(){
+  const t=$('#toggle-saldo'),b=$('#toggle-saldo-bola'); if(!t)return;
+  t.style.background=mostrarSaldo?'var(--esmeralda)':'color-mix(in srgb,var(--muted) 30%,transparent)';
+  b.style.left=mostrarSaldo?'28px':'4px';
+}
+function alternarSaldo(){
+  mostrarSaldo=!mostrarSaldo;
+  const db=lerDB();db.mostrarSaldo=mostrarSaldo;gravarDB(db);
+  pintarToggleSaldo();atualizar();
+}
 function pintarToggleVal(){
   const t=$('#toggle-val'),b=$('#toggle-val-bola'); if(!t)return;
   t.style.background=mostrarValidade?'var(--esmeralda)':'color-mix(in srgb,var(--muted) 30%,transparent)';
@@ -1617,7 +1647,7 @@ function importarBackup(e){
       if(!db||!Array.isArray(db.orcamentos))throw new Error('formato');
       gravarDB(db);
       logoProf=db.logo||'';assinatura=db.assinatura||'';
-      mostrarLogo();mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();mostrarValidade=!!lerDB().mostrarValidade;pintarToggleVal();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();mostrarTelaLoginSePreciso();
+      mostrarLogo();mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();mostrarValidade=!!lerDB().mostrarValidade;pintarToggleVal();mostrarSaldo=!!lerDB().mostrarSaldo;pintarToggleSaldo();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();mostrarTelaLoginSePreciso();
 renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
       showToast('Backup restaurado.');
     }catch(err){showToast('Arquivo de backup inválido.');}
@@ -1938,7 +1968,7 @@ function initPWA(){
   initAssinatura();
   setModo(db.modo||'auto');
   if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if((lerDB().modo||'auto')==='auto')setModo('auto');});
-  mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();mostrarValidade=!!lerDB().mostrarValidade;pintarToggleVal();renderParados();renderHoje();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();mostrarTelaLoginSePreciso();restaurarGoogle();ligarSyncAutomatico();renderCatalogoAjustes();mostrarTamanhoDados();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
+  mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();mostrarValidade=!!lerDB().mostrarValidade;pintarToggleVal();mostrarSaldo=!!lerDB().mostrarSaldo;pintarToggleSaldo();renderParados();renderHoje();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();mostrarTelaLoginSePreciso();restaurarGoogle();ligarSyncAutomatico();renderCatalogoAjustes();mostrarTamanhoDados();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
   showView('inicio');
 })();
 </script>
