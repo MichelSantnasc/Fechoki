@@ -1189,7 +1189,7 @@ async function baixarPDF(){
   const d=coletar();
   const largura=794;
   const holder=document.createElement('div');
-  holder.style.cssText='position:fixed;left:0;top:0;background:#fff;z-index:800;pointer-events:none;';
+  holder.style.cssText='position:absolute;left:0;top:0;background:#fff;z-index:800;pointer-events:none;';
   const folha=document.createElement('div');
   folha.className='doc';
   folha.style.cssText=`width:${largura}px;min-height:1123px;margin:0;box-sizing:border-box;background:#fff;`;
@@ -1200,7 +1200,7 @@ async function baixarPDF(){
   try{
     await document.fonts.ready;
     await new Promise(r=>setTimeout(r,350));
-    const canvas=await html2canvas(folha,{scale:2,useCORS:true,backgroundColor:'#ffffff',windowWidth:1200});
+    const canvas=await html2canvas(folha,{scale:2,useCORS:true,backgroundColor:'#ffffff',windowWidth:1200,scrollX:0,scrollY:-window.scrollY,x:0,y:0});
     const img=canvas.toDataURL('image/jpeg',0.98);
     const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
     pdf.addImage(img,'JPEG',0,0,210,297);
@@ -1228,7 +1228,7 @@ async function enviarImagem(){
   document.body.appendChild(holder);
   const loading=$('#loading');loading.style.display='grid';
   try{
-    const canvas=await html2canvas(folha,{scale:3,useCORS:true,backgroundColor:'#ffffff'});
+    const canvas=await html2canvas(folha,{scale:3,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:-window.scrollY,x:0,y:0});
     const nome=`${d.campos.tipo==='recibo'?'Recibo':'Orcamento'}_${orc.numero}_${(d.campos.cli_nome||'cliente').replace(/\s+/g,'_')}.png`;
     const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
     const arquivo=new File([blob],nome,{type:'image/png'});
