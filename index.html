@@ -166,16 +166,20 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
 </head>
 <body data-tipo="orcamento" data-modo="claro">
 <div id="toast"></div>
-<div id="barra-sync" aria-hidden="true" style="position:fixed;top:0;left:0;right:0;height:4px;z-index:1300;background:transparent;overflow:hidden;pointer-events:none">
-  <div id="barra-sync-luz" style="height:100%;width:38%;border-radius:999px;opacity:0;
+<div id="barra-sync" aria-hidden="true" style="position:fixed;top:10px;left:50%;transform:translateX(-50%);
+  width:min(220px,52vw);height:14px;z-index:1300;pointer-events:none;border-radius:999px;
+  background:color-mix(in srgb,var(--surface) 72%,transparent);
+  border:1.5px solid var(--line);box-shadow:var(--sombra);overflow:hidden;opacity:0;transition:opacity .35s">
+  <div id="barra-sync-luz" style="height:100%;width:42%;border-radius:999px;opacity:0;
     background:linear-gradient(90deg,transparent,#00E676,#00B0FF,transparent);
-    box-shadow:0 0 12px #00E676,0 0 22px rgba(0,176,255,.8);transform:translateX(-110%)"></div>
+    box-shadow:0 0 14px #00E676,0 0 24px rgba(0,176,255,.85);transform:translateX(-110%)"></div>
 </div>
 <style>
-@keyframes syncVaiVolta{0%{transform:translateX(-110%)}50%{transform:translateX(270%)}100%{transform:translateX(-110%)}}
+@keyframes syncVaiVolta{0%{transform:translateX(-110%)}50%{transform:translateX(240%)}100%{transform:translateX(-110%)}}
+#barra-sync.sincronizando{opacity:1}
 #barra-sync.sincronizando #barra-sync-luz{opacity:1;animation:syncVaiVolta 1.15s ease-in-out infinite}
-#barra-sync.ok{background:linear-gradient(90deg,#00E676,#00B0FF);box-shadow:0 0 10px rgba(0,230,118,.65)}
-#barra-sync.erro{background:#DC2626;box-shadow:0 0 10px rgba(220,38,38,.7)}
+#barra-sync.ok{opacity:1;background:linear-gradient(90deg,#00E676,#00B0FF);border-color:transparent;box-shadow:0 6px 22px rgba(0,230,118,.45)}
+#barra-sync.erro{opacity:1;background:#DC2626;border-color:transparent;box-shadow:0 6px 22px rgba(220,38,38,.45)}
 </style>
 <div id="tela-login" style="display:none;position:fixed;inset:0;z-index:1200;background:var(--bg);overflow:auto">
   <div style="max-width:440px;margin:0 auto;padding:56px 22px 40px;text-align:center">
