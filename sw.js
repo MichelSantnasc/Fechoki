@@ -1,6 +1,6 @@
 /* OrçaFácil PWA — cache do app pra abrir rápido e funcionar offline.
    Atualização silenciosa: versão nova entra na próxima abertura, sem recarregar na cara do usuário. */
-const CACHE = 'fechoki-v36';
+const CACHE = 'fechoki-v37';
 const ARQUIVOS = [
   './',
   './index.html',

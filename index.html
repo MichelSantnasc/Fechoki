@@ -19,7 +19,8 @@
 <meta name="apple-mobile-web-app-title" content="Fechoki">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23059669'/%3E%3Ctext x='50' y='70' font-size='58' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3EO%3C/text%3E%3C/svg%3E">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -1255,11 +1256,15 @@ function entrarGoogle(){
   if(!window.google||!google.accounts){showToast('Google ainda carregando. Tenta de novo em segundos.');return;}
   const cliente=google.accounts.oauth2.initTokenClient({
     client_id:GOOGLE_CLIENT_ID,
-    scope:'https://www.googleapis.com/auth/drive.appdata',
+    scope:'openid email profile https://www.googleapis.com/auth/drive.appdata',
     callback:async resp=>{
       if(resp.error){showToast('Login cancelado.');return;}
       googleToken=resp.access_token;
-      googleStatus('Conectado. Sincronizando...',true);
+      try{
+        const u=await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+googleToken}})).json();
+        if(u.email)localStorage.setItem('fechoki-google',u.email);
+      }catch(e){}
+      googleStatus('Conectado'+(localStorage.getItem('fechoki-google')?' como '+localStorage.getItem('fechoki-google'):'')+'. Sincronizando...',true);
       await sincronizarGoogle(true);
     }
   });
@@ -1267,7 +1272,7 @@ function entrarGoogle(){
 }
 function sairGoogle(){
   if(googleToken&&window.google)google.accounts.oauth2.revoke(googleToken,()=>{});
-  googleToken=null;googleArquivoId=null;
+  googleToken=null;googleArquivoId=null;try{localStorage.removeItem('fechoki-google');}catch(e){}
   googleStatus('Não conectado.',false);
   showToast('Saiu da conta Google. Dados seguem neste aparelho.');
 }
@@ -1300,7 +1305,7 @@ async function sincronizarGoogle(primeira){
       }
     }
     await enviarGoogle();
-    googleStatus('Conectado · salvo no seu Drive ✓',true);
+    googleStatus('Conectado'+(localStorage.getItem('fechoki-google')?' como '+localStorage.getItem('fechoki-google'):'')+' · salvo no seu Drive ✓',true);
     if(primeira)showToast('Tudo salvo no seu Google Drive.');
   }catch(e){
     googleStatus('Conectado, mas a sincronização falhou. Tenta de novo.',true);
@@ -1344,7 +1349,12 @@ function importarBackup(e){
       if(!db||!Array.isArray(db.orcamentos))throw new Error('formato');
       gravarDB(db);
       logoProf=db.logo||'';assinatura=db.assinatura||'';
-      mostrarLogo();mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();mostrarValidade=!!lerDB().mostrarValidade;pintarToggleVal();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();mostrarTelaLoginSePreciso();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
+      mostrarLogo();mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();mostrarValidade=!!lerDB().mostrarValidade;pintarToggleVal();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();mostrarTelaLoginSePreciso();
+  const googleSalvo=(()=>{try{return localStorage.getItem('fechoki-google');}catch(e){return null;}})();
+  if(googleSalvo){
+    googleStatus('Conectado como '+googleSalvo+' · toque pra reconectar e sincronizar.',false);
+    $('#btn-google').innerHTML='<i class="fab fa-google"></i> Reconectar e sincronizar';
+  }renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
       showToast('Backup restaurado.');
     }catch(err){showToast('Arquivo de backup inválido.');}
   };
