@@ -1403,7 +1403,7 @@ async function baixarPDF(){
   holder.style.cssText='position:fixed;left:0;top:0;background:#fff;z-index:900;pointer-events:none;';
   const folha=document.createElement('div');
   folha.className='doc';
-  folha.style.cssText=`width:${largura}px;height:${Math.round(largura*1.414)}px;overflow:hidden;margin:0;box-sizing:border-box;background:#fff;`;
+  folha.style.cssText=`width:${largura}px;min-height:${Math.round(largura*1.414)}px;margin:0;box-sizing:border-box;background:#fff;`;
   folha.innerHTML=docHTML(d,orc.numero,largura);
   holder.appendChild(folha);
   document.body.appendChild(holder);
@@ -1416,7 +1416,9 @@ async function baixarPDF(){
     const img=canvas.toDataURL('image/jpeg',0.98);
     const JsPDF=(window.jspdf&&window.jspdf.jsPDF)||window.jsPDF;
     const pdf=new JsPDF({unit:'mm',format:'a4',orientation:'portrait'});
-    pdf.addImage(img,'JPEG',0,0,210,297);
+    const altMM=210*canvas.height/canvas.width;
+    if(altMM<=297)pdf.addImage(img,'JPEG',0,0,210,altMM);
+    else{const largMM=297*canvas.width/canvas.height;pdf.addImage(img,'JPEG',(210-largMM)/2,0,largMM,297);}
     pdf.save(`${d.campos.tipo==='recibo'?'Recibo':'Orcamento'}_${orc.numero}_${(d.campos.cli_nome||'cliente').replace(/\s+/g,'_')}.pdf`);
     showToast('PDF baixado e salvo no histórico.');
   }catch(e){
