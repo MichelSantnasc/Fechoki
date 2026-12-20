@@ -1198,6 +1198,7 @@ function apagarOrcamento(id){
   if(!confirm('Apagar este item do histórico?'))return;
   const db=lerDB();
   db.orcamentos=db.orcamentos.filter(o=>o.id!==id);
+  db.apagados=[...(db.apagados||[]),{id,em:new Date().toISOString()}].slice(-200);
   gravarDB(db);
   if(orcAtualId===id)orcAtualId=null;
   renderHistorico();renderRecentes();atualizarHero();atualizar();
@@ -1401,7 +1402,14 @@ async function sincronizarGoogle(primeira){
           const atual=porId.get(o.id);
           if(!atual||(o.atualizadoEm||o.criadoEm||'')>(atual.atualizadoEm||atual.criadoEm||''))porId.set(o.id,o);
         });
-        const mesclado={...remoto,...local,orcamentos:[...porId.values()].sort((a,b)=>(b.criadoEm||'').localeCompare(a.criadoEm||'')),
+        const apagadosMap=new Map();
+        [...(remoto.apagados||[]),...(local.apagados||[])].forEach(a=>apagadosMap.set(a.id,a));
+        const vivos=[...porId.values()].filter(o=>{
+          const ap=apagadosMap.get(o.id);
+          return !ap||(o.atualizadoEm||o.criadoEm||'')>ap.em;
+        });
+        const mesclado={...remoto,...local,orcamentos:vivos.sort((a,b)=>(b.criadoEm||'').localeCompare(a.criadoEm||'')),
+          apagados:[...apagadosMap.values()].slice(-200),
           proximoNumero:Math.max(local.proximoNumero||1,remoto.proximoNumero||1),atualizadoEm:Date.now()};
         gravarDB(mesclado,true);guardarContador(mesclado.proximoNumero);
         atualizar();renderHistorico();renderRecentes();renderParados();atualizarHero();
