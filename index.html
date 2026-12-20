@@ -1362,7 +1362,9 @@ async function sincronizarGoogle(primeira){
       const r=await driveFetch('https://www.googleapis.com/drive/v3/files/'+googleArquivoId+'?alt=media');
       const remoto=await r.json();
       const tLocal=local.atualizadoEm||0,tRemoto=remoto.atualizadoEm||0;
-      if(tRemoto>tLocal&&Array.isArray(remoto.orcamentos)){
+      const localVazio=!local.orcamentos||local.orcamentos.length===0;
+      const remotoTem=Array.isArray(remoto.orcamentos)&&remoto.orcamentos.length>0;
+      if(remotoTem&&(localVazio||tRemoto>tLocal)){
         gravarDB(remoto,true);
         if(remoto.proximoNumero)guardarContador(remoto.proximoNumero);
         aplicarDados(remoto.rascunho?.campos||{...remoto.profissional,tipo:'orcamento'},remoto.rascunho?.itens||null);
@@ -1371,6 +1373,9 @@ async function sincronizarGoogle(primeira){
         showToast('Dados restaurados do Google Drive.');
         return;
       }
+    }
+    if((!local.orcamentos||local.orcamentos.length===0)&&googleArquivoId){
+      googleStatus('Conectado · nada pra enviar deste aparelho.',true);return;
     }
     await enviarGoogle();
     googleErro(false);
@@ -1384,6 +1389,8 @@ async function sincronizarGoogle(primeira){
 }
 async function enviarGoogle(){
   if(!googleToken)return;
+  const dbAtual=lerDB();
+  if(googleArquivoId&&(!dbAtual.orcamentos||dbAtual.orcamentos.length===0))return;
   const dados=JSON.stringify(lerDB());
   if(googleArquivoId){
     await driveFetch('https://www.googleapis.com/upload/drive/v3/files/'+googleArquivoId+'?uploadType=media',
