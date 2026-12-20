@@ -20,6 +20,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23059669'/%3E%3Ctext x='50' y='70' font-size='58' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3EO%3C/text%3E%3C/svg%3E">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
@@ -446,6 +447,15 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
         <p style="color:var(--muted);font-size:13px;margin:-8px 0 14px">Coloque o Fechoki na tela inicial: abre igual app, sem barra do navegador, e funciona sem internet.</p>
         <button class="btn btn-primario" style="width:100%" id="btn-instalar" onclick="instalarApp()"><i class="fas fa-download"></i> Instalar Fechoki</button>
         <p class="hidden" id="instalar-ios" style="color:var(--muted);font-size:13px;margin:12px 0 0">No iPhone: toque em <b>Compartilhar</b> no Safari e depois em <b>Adicionar à Tela de Início</b>.</p>
+      </section>
+      <section class="card">
+        <h2><i class="fab fa-google"></i>Conta Google e nuvem</h2>
+        <p style="color:var(--muted);font-size:13.5px;margin:0 0 14px">Entre com seu Google e seus orçamentos, recibos e fotos ficam salvos no <b>seu</b> Drive, numa pasta que só o Fechoki enxerga. Trocou de celular, entrou, tá tudo lá. Sem login, o app funciona normal neste aparelho.</p>
+        <p id="google-status" style="font-weight:700;font-size:13.5px;margin:0 0 12px">Não conectado.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-primario" id="btn-google" onclick="entrarGoogle()"><i class="fab fa-google"></i> Entrar com Google</button>
+          <button class="btn btn-suave hidden" id="btn-google-sair" onclick="sairGoogle()">Sair</button>
+        </div>
       </section>
       <section class="card">
         <h2><i class="fas fa-database"></i>Backup dos dados</h2>
@@ -933,7 +943,11 @@ function lerDB(){
   try{const db=JSON.parse(localStorage.getItem(KEY));if(db&&Array.isArray(db.orcamentos))return db;}catch(e){}
   return {proximoNumero:1,orcamentos:[],rascunho:null,profissional:{}};
 }
-function gravarDB(db){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}}
+function gravarDB(db,semSync){
+  if(!semSync)db.atualizadoEm=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}
+  if(!semSync&&typeof agendarSyncGoogle==='function')agendarSyncGoogle();
+}
 const KEY_CONTADOR='fechoki-contador';
 function proximoNumeroSalvo(){
   try{return Math.max(parseInt(localStorage.getItem(KEY_CONTADOR))||1,lerDB().proximoNumero||1);}catch(e){return lerDB().proximoNumero||1;}
@@ -1203,6 +1217,89 @@ function cobrarWhats(id){
   ].join('\n');
   const fone=(orc.campos.cli_zap||'').replace(/\D/g,'');
   window.open(fone.length>=10?`https://wa.me/55${fone}?text=${encodeURIComponent(texto)}`:`https://wa.me/?text=${encodeURIComponent(texto)}`,'_blank');
+}
+/* ===== Google Drive (cofre do prestador) ===== */
+const GOOGLE_CLIENT_ID='839437586868-2e520umbnijhda6e1gsqpnf8lk56gpgu.apps.googleusercontent.com';
+let googleToken=null,googleArquivoId=null,googleTimer=null;
+function googleStatus(txt,conectado){
+  const el=$('#google-status'); if(el)el.textContent=txt;
+  $('#btn-google')?.classList.toggle('hidden',!!conectado);
+  $('#btn-google-sair')?.classList.toggle('hidden',!conectado);
+}
+function entrarGoogle(){
+  if(!window.google||!google.accounts){showToast('Google ainda carregando. Tenta de novo em segundos.');return;}
+  const cliente=google.accounts.oauth2.initTokenClient({
+    client_id:GOOGLE_CLIENT_ID,
+    scope:'https://www.googleapis.com/auth/drive.appdata',
+    callback:async resp=>{
+      if(resp.error){showToast('Login cancelado.');return;}
+      googleToken=resp.access_token;
+      googleStatus('Conectado. Sincronizando...',true);
+      await sincronizarGoogle(true);
+    }
+  });
+  cliente.requestAccessToken();
+}
+function sairGoogle(){
+  if(googleToken&&window.google)google.accounts.oauth2.revoke(googleToken,()=>{});
+  googleToken=null;googleArquivoId=null;
+  googleStatus('Não conectado.',false);
+  showToast('Saiu da conta Google. Dados seguem neste aparelho.');
+}
+async function driveFetch(url,opcoes={}){
+  const r=await fetch(url,{...opcoes,headers:{Authorization:'Bearer '+googleToken,...(opcoes.headers||{})}});
+  if(!r.ok)throw new Error('drive '+r.status);
+  return r;
+}
+async function sincronizarGoogle(primeira){
+  if(!googleToken)return;
+  try{
+    if(!googleArquivoId){
+      const r=await driveFetch("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name='fechoki-dados.json'&fields=files(id,modifiedTime)");
+      const j=await r.json();
+      googleArquivoId=j.files&&j.files[0]?j.files[0].id:null;
+    }
+    const local=lerDB();
+    if(primeira&&googleArquivoId){
+      const r=await driveFetch('https://www.googleapis.com/drive/v3/files/'+googleArquivoId+'?alt=media');
+      const remoto=await r.json();
+      const tLocal=local.atualizadoEm||0,tRemoto=remoto.atualizadoEm||0;
+      if(tRemoto>tLocal&&Array.isArray(remoto.orcamentos)){
+        gravarDB(remoto,true);
+        if(remoto.proximoNumero)guardarContador(remoto.proximoNumero);
+        aplicarDados(remoto.rascunho?.campos||{...remoto.profissional,tipo:'orcamento'},remoto.rascunho?.itens||null);
+        atualizar();renderHistorico();renderRecentes();renderParados();atualizarHero();
+        googleStatus('Conectado · dados restaurados do seu Drive ✓',true);
+        showToast('Dados restaurados do Google Drive.');
+        return;
+      }
+    }
+    await enviarGoogle();
+    googleStatus('Conectado · salvo no seu Drive ✓',true);
+    if(primeira)showToast('Tudo salvo no seu Google Drive.');
+  }catch(e){
+    googleStatus('Conectado, mas a sincronização falhou. Tenta de novo.',true);
+  }
+}
+async function enviarGoogle(){
+  if(!googleToken)return;
+  const dados=JSON.stringify(lerDB());
+  if(googleArquivoId){
+    await driveFetch('https://www.googleapis.com/upload/drive/v3/files/'+googleArquivoId+'?uploadType=media',
+      {method:'PATCH',headers:{'Content-Type':'application/json'},body:dados});
+  }else{
+    const meta={name:'fechoki-dados.json',parents:['appDataFolder']};
+    const form=new FormData();
+    form.append('metadata',new Blob([JSON.stringify(meta)],{type:'application/json'}));
+    form.append('file',new Blob([dados],{type:'application/json'}));
+    const r=await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',body:form});
+    const j=await r.json();googleArquivoId=j.id;
+  }
+}
+function agendarSyncGoogle(){
+  if(!googleToken)return;
+  clearTimeout(googleTimer);
+  googleTimer=setTimeout(()=>{enviarGoogle().then(()=>googleStatus('Conectado · salvo no seu Drive ✓',true)).catch(()=>{});},2500);
 }
 function exportarBackup(){
   const blob=new Blob([JSON.stringify(lerDB(),null,2)],{type:'application/json'});
