@@ -327,6 +327,16 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
                 <span id="toggle-pag-bola" style="position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:left .2s"></span>
               </button>
             </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:color-mix(in srgb,var(--muted) 6%,transparent);border:1.5px solid var(--line);border-radius:16px;padding:12px 14px">
+              <div><p style="font-weight:800;font-size:13.5px;margin:0">Validade do orçamento</p>
+              <p style="color:var(--muted);font-size:12px;margin:2px 0 0">Desligado, sem prazo. Ligado, mostra até quando vale.</p></div>
+              <button type="button" id="toggle-val" onclick="alternarValidade()" aria-label="Validade do orçamento"
+                style="width:56px;height:32px;border-radius:999px;border:none;cursor:pointer;flex-shrink:0;position:relative;background:color-mix(in srgb,var(--muted) 30%,transparent);transition:background .2s">
+                <span id="toggle-val-bola" style="position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:left .2s"></span>
+              </button>
+            </div>
+            <div id="campo-validade" style="display:none"><label class="lbl">Válido por quantos dias?</label>
+              <input class="inp" name="validade_dias" type="number" min="1" placeholder="Ex: 15" oninput="atualizar()"></div>
             <div><label class="lbl">Data combinada do serviço</label><input class="inp" name="data_servico" type="date" onchange="atualizar()"></div>
             <div class="inteira"><label class="lbl">Foto do serviço (opcional)</label>
               <div style="display:flex;gap:10px;align-items:center">
@@ -792,6 +802,7 @@ function docHTML(d,numero,largura){
         ${(mostrarPag&&c.pagamento)?`<p style="margin:0"><b style="color:#0F172A">Pagamento:</b> ${esc(c.pagamento)}</p>`:''}
         ${(mostrarPag&&c.pagamento&&c.prof_pix)?`<p style="margin:0"><b style="color:#0F172A">Chave Pix:</b> ${esc(c.prof_pix)}</p>`:''}
         ${c.prazo?`<p style="margin:0"><b style="color:#0F172A">Prazo:</b> ${esc(c.prazo)}</p>`:''}
+        ${(mostrarValidade&&parseInt(c.validade_dias)>0)?`<p style="margin:0"><b style="color:#0F172A">Válido até:</b> ${new Date(Date.now()+parseInt(c.validade_dias)*864e5).toLocaleDateString('pt-BR')} (${parseInt(c.validade_dias)} dias)</p>`:''}
         ${c.data_servico?`<p style="margin:0"><b style="color:#0F172A">Data combinada:</b> ${new Date(c.data_servico+'T12:00:00').toLocaleDateString('pt-BR')}</p>`:''}
         ${c.foto_servico?`<img src="${c.foto_servico}" alt="Foto do serviço" style="width:100%;max-height:300px;object-fit:cover;border-radius:18px;margin:18px 0 4px">`:''}
         ${c.obs?`<p style="color:#64748B;margin:6px 0 0">${esc(c.obs).replace(/\n/g,'<br>')}</p>`:''}
@@ -843,7 +854,18 @@ function pixQR(chave,valor,nome,cidade){
     return qr.createDataURL(5,8);
   }catch(e){return '';}
 }
-let mostrarQR=false,mostrarPag=false;
+let mostrarQR=false,mostrarPag=false,mostrarValidade=false;
+function pintarToggleVal(){
+  const t=$('#toggle-val'),b=$('#toggle-val-bola'); if(!t)return;
+  t.style.background=mostrarValidade?'var(--esmeralda)':'color-mix(in srgb,var(--muted) 30%,transparent)';
+  b.style.left=mostrarValidade?'28px':'4px';
+  $('#campo-validade').style.display=mostrarValidade?'block':'none';
+}
+function alternarValidade(){
+  mostrarValidade=!mostrarValidade;
+  const db=lerDB();db.mostrarValidade=mostrarValidade;gravarDB(db);
+  pintarToggleVal();atualizar();
+}
 function pintarTogglePag(){
   const t=$('#toggle-pag'),b=$('#toggle-pag-bola'); if(!t)return;
   t.style.background=mostrarPag?'var(--esmeralda)':'color-mix(in srgb,var(--muted) 30%,transparent)';
@@ -1190,7 +1212,7 @@ function importarBackup(e){
       if(!db||!Array.isArray(db.orcamentos))throw new Error('formato');
       gravarDB(db);
       logoProf=db.logo||'';assinatura=db.assinatura||'';
-      mostrarLogo();mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
+      mostrarLogo();mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();mostrarValidade=!!lerDB().mostrarValidade;pintarToggleVal();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
       showToast('Backup restaurado.');
     }catch(err){showToast('Arquivo de backup inválido.');}
   };
@@ -1317,6 +1339,7 @@ function enviarWhats(){
       d.desconto>0?`Desconto: − ${moeda(d.desconto)}`:null,'',
       `*TOTAL: ${moeda(d.total)}*`,
       (mostrarPag&&d.entrada>0)?`Entrada (${d.entradaPct}%): ${moeda(d.entrada)} · Restante na entrega: ${moeda(d.total-d.entrada)}`:null,
+      (mostrarValidade&&parseInt(c.validade_dias)>0)?`Válido até ${new Date(Date.now()+parseInt(c.validade_dias)*864e5).toLocaleDateString('pt-BR')}`:null,
       (mostrarPag&&c.pagamento)?`Pagamento: ${c.pagamento}`:null,
       (mostrarPag&&c.pagamento&&c.prof_pix)?`Chave Pix: ${c.prof_pix}`:null,
       mostrarQR&&c.prof_pix&&d.total>0?`Pix copia e cola (${d.entrada>0?'entrada':'total'}):\n${pixCopiaECola(c.prof_pix,d.entrada>0?d.entrada:d.total,c.prof_nome,c.prof_cidade)}`:null,
@@ -1479,7 +1502,7 @@ function initPWA(){
   initAssinatura();
   setModo(db.modo||'auto');
   if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if((lerDB().modo||'auto')==='auto')setModo('auto');});
-  mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
+  mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();mostrarValidade=!!lerDB().mostrarValidade;pintarToggleVal();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
   showView('inicio');
 })();
 </script>
