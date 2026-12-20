@@ -1273,6 +1273,19 @@ function clienteGoogle(silencioso){
     }
   });
 }
+function restaurarGoogle(){
+  const googleSalvo=(()=>{try{return localStorage.getItem('fechoki-google');}catch(e){return null;}})();
+  if(googleSalvo){
+    googleStatus('Conectado como '+googleSalvo+' · toque pra reconectar e sincronizar.',false);
+    $('#btn-google').innerHTML='<i class="fab fa-google"></i> Reconectar e sincronizar';
+    const tokenSalvo=(()=>{try{return JSON.parse(localStorage.getItem('fechoki-token'));}catch(e){return null;}})();
+    if(tokenSalvo&&tokenSalvo.exp>Date.now()){
+      googleToken=tokenSalvo.t;
+      googleStatus('Conectado como '+googleSalvo+' · salvo no seu Drive ✓',true);
+      sincronizarGoogle(true);
+    }else reconectarSilencioso();
+  }
+}
 function reconectarSilencioso(){
   let salvo=null;try{salvo=localStorage.getItem('fechoki-google');}catch(e){}
   if(!salvo||googleToken)return;
@@ -1367,17 +1380,7 @@ function importarBackup(e){
       gravarDB(db);
       logoProf=db.logo||'';assinatura=db.assinatura||'';
       mostrarLogo();mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();mostrarValidade=!!lerDB().mostrarValidade;pintarToggleVal();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();mostrarTelaLoginSePreciso();
-  const googleSalvo=(()=>{try{return localStorage.getItem('fechoki-google');}catch(e){return null;}})();
-  if(googleSalvo){
-    googleStatus('Conectado como '+googleSalvo+' · toque pra reconectar e sincronizar.',false);
-    $('#btn-google').innerHTML='<i class="fab fa-google"></i> Reconectar e sincronizar';
-    const tokenSalvo=(()=>{try{return JSON.parse(localStorage.getItem('fechoki-token'));}catch(e){return null;}})();
-    if(tokenSalvo&&tokenSalvo.exp>Date.now()){
-      googleToken=tokenSalvo.t;
-      googleStatus('Conectado como '+googleSalvo+' · salvo no seu Drive ✓',true);
-      sincronizarGoogle(true);
-    }else reconectarSilencioso();
-  }renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
+renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
       showToast('Backup restaurado.');
     }catch(err){showToast('Arquivo de backup inválido.');}
   };
@@ -1673,7 +1676,7 @@ function initPWA(){
   initAssinatura();
   setModo(db.modo||'auto');
   if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if((lerDB().modo||'auto')==='auto')setModo('auto');});
-  mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();mostrarValidade=!!lerDB().mostrarValidade;pintarToggleVal();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();mostrarTelaLoginSePreciso();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
+  mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();mostrarValidade=!!lerDB().mostrarValidade;pintarToggleVal();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();mostrarTelaLoginSePreciso();restaurarGoogle();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
   showView('inicio');
 })();
 </script>
