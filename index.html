@@ -21,6 +21,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23059669'/%3E%3Ctext x='50' y='70' font-size='58' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3EO%3C/text%3E%3C/svg%3E">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -145,6 +146,11 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
 .item{border:1px solid var(--line);border-radius:18px;padding:14px;background:color-mix(in srgb,var(--muted) 5%,transparent);}
 .item .grid{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:12px;align-items:end;margin-top:12px;}
 .item{background:color-mix(in srgb,var(--muted) 5%,transparent);border:1.5px solid var(--line);border-radius:18px;padding:16px;}
+@media(max-width:560px){
+  .item{padding:14px;}
+  .item .grid{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px;}
+  .item .grid>div:last-child{grid-column:span 2;text-align:right;padding-bottom:0;}
+}
 .barra-acoes{position:sticky;bottom:104px;z-index:50;background:color-mix(in srgb,var(--surface) 94%,transparent);
   backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:24px;box-shadow:0 20px 44px rgba(15,23,42,.16);padding:14px;}
 @media(min-width:1024px){.barra-acoes{display:none;}}
@@ -182,6 +188,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
       <div style="position:relative;z-index:1">
         <p class="rotulo">Total orçado este mês</p>
         <p class="valor" id="hero-total">R$ 0,00</p>
+        <p id="hero-areceber" style="font-size:13px;font-weight:700;margin:0 0 6px;color:#FCD34D"></p>
         <p style="color:#94A3B8;font-size:13px;margin:0 0 18px" id="hero-resumo">Nenhum orçamento este mês ainda.</p>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
           <div class="mini">
@@ -252,7 +259,10 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
         <section class="card">
           <h2><i class="fas fa-user"></i>Cliente<span class="passo">Passo 1</span></h2>
           <div class="grade">
-            <div><label class="lbl">Nome do cliente *</label><input class="inp" name="cli_nome" placeholder="Ex: Dona Maria"></div>
+            <div><label class="lbl">Nome do cliente *</label>
+              <input class="inp" name="cli_nome" placeholder="Ex: Dona Maria" autocomplete="off"
+                onfocus="renderSugestoesCliente();mostrarSugestoes('sug-cliente')" onblur="esconderSugestoes('sug-cliente')">
+              <div class="sugestoes" id="sug-cliente"></div></div>
             <div><label class="lbl">WhatsApp do cliente</label><input class="inp" name="cli_zap" inputmode="tel" placeholder="(84) 98888-0000" oninput="maskPhone(this)"></div>
             <div class="inteira"><label class="lbl">Serviço / título * <span style="text-transform:none;letter-spacing:0;font-weight:600">(pode marcar mais de um)</span></label>
               <input class="inp" name="titulo" placeholder="Escolha ou escreva o serviço" autocomplete="off"
@@ -291,7 +301,8 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
             <div class="inteira"><label class="lbl">Referente a *</label>
               <input class="inp" name="recibo_ref" placeholder="Ex: Pintura da sala e do quarto" oninput="atualizar()"></div>
           </div>
-          <p style="color:var(--muted);font-size:12px;margin:12px 0 0">O valor por extenso é escrito sozinho no recibo.</p>
+          <p style="color:var(--muted);font-size:12px;margin:12px 0 0">O valor por extenso é escrito sozinho no recibo. Os itens abaixo são editáveis: tire, mude ou acrescente.</p>
+          <button type="button" class="btn btn-suave" style="width:100%;margin-top:12px" onclick="usarTotalItensNoRecibo()">Usar total dos itens como valor recebido</button>
         </section>
 
         <section class="card" id="sec-condicoes">
@@ -301,11 +312,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
               <input class="inp" name="prazo" placeholder="Escolha ou escreva o prazo" autocomplete="off"
                 onfocus="mostrarSugestoes('sug-prazo')" onblur="esconderSugestoes('sug-prazo')" oninput="atualizar()">
               <div class="sugestoes" id="sug-prazo"></div></div>
-            <div class="inteira"><label class="lbl">Forma de pagamento</label>
-              <select class="inp" name="pagamento" onchange="atualizar()">
-                <option value="" selected>Selecione</option><option>Pix</option><option>Dinheiro</option><option>Cartão de crédito</option>
-                <option>Pix ou dinheiro</option><option>A combinar</option>
-              </select></div>
+            <div><label class="lbl">Data combinada do serviço</label><input class="inp" name="data_servico" type="date" onchange="atualizar()"></div>
             <div class="inteira"><label class="lbl">Observações</label>
               <textarea class="inp" name="obs" rows="3" placeholder="Ex: Material incluso. Garantia de 90 dias do serviço." oninput="atualizar()"></textarea></div>
           </div>
@@ -511,7 +518,7 @@ function setTipo(tipo,silencioso){
   document.body.dataset.tipo=tipo;
   $('#seg-orcamento').classList.toggle('ativo',tipo==='orcamento');
   $('#seg-recibo').classList.toggle('ativo',tipo==='recibo');
-  $('#sec-itens').classList.toggle('hidden',tipo==='recibo');
+  $('#sec-itens').classList.toggle('hidden',false);
   $('#sec-condicoes').classList.toggle('hidden',tipo==='recibo');
   $('#sec-recibo').classList.toggle('hidden',tipo!=='recibo');
   $('#criar-titulo').textContent=tipo==='recibo'?'Novo recibo':'Novo orçamento';
@@ -579,11 +586,28 @@ function usarSugestaoPrazo(texto){
 function renderSugestoesPrazo(){
   const el=$('#sug-prazo'); if(!el)return;
   el.innerHTML=SUGESTOES_PRAZO.map(x=>
-    `<button type="button" class="sugestao" onclick="usarSugestaoPrazo('${x}')">${x}</button>`).join('');
+    `<button type="button" class="sugestao" data-v="${esc(x)}" onclick="usarSugestaoPrazo(this.dataset.v)">${x}</button>`).join('');
+}
+function renderSugestoesCliente(){
+  const el=$('#sug-cliente'); if(!el)return;
+  const mapa=new Map();
+  lerDB().orcamentos.forEach(o=>{
+    const nome=(o.campos?.cli_nome||'').trim();
+    if(nome)mapa.set(nome.toLowerCase(),{nome,zap:o.campos?.cli_zap||''});
+  });
+  const lista=[...mapa.values()];
+  el.innerHTML=lista.length?lista.map(c=>
+    `<button type="button" class="sugestao" data-nome="${esc(c.nome)}" data-zap="${esc(c.zap)}" onclick="usarCliente(this)">${esc(c.nome)}${c.zap?' · '+esc(c.zap):''}</button>`).join('')
+    :'<p style="font-size:13px;color:var(--muted);margin:0;padding:10px 14px">Nenhum cliente salvo ainda.</p>';
+}
+function usarCliente(btn){
+  document.querySelector('[name="cli_nome"]').value=btn.dataset.nome;
+  if(btn.dataset.zap)document.querySelector('[name="cli_zap"]').value=btn.dataset.zap;
+  atualizar();
 }
 function renderSugestoesTitulo(){
   $('#sug-titulo').innerHTML=SUGESTOES_TITULO.map(x=>
-    `<button type="button" class="sugestao" onclick="usarSugestaoTitulo('${x}')">${x}</button>`).join('');
+    `<button type="button" class="sugestao" data-v="${esc(x)}" onclick="usarSugestaoTitulo(this.dataset.v)">${x}</button>`).join('');
 }
 
 /* ===== itens e coleta ===== */
@@ -601,7 +625,7 @@ function addItem(desc='',qtd=0,valor=''){
     <input class="inp item-desc" placeholder="Escolha ou escreva o item" value="${esc(desc)}" autocomplete="off"
       oninput="atualizar()" onfocus="this.closest('.item').querySelector('.sugestoes').classList.add('aberta')"
       onblur="setTimeout(()=>this.closest('.item')?.querySelector('.sugestoes')?.classList.remove('aberta'),180)">
-    <div class="sugestoes">${SUGESTOES_ITEM.map(x=>`<button type="button" class="sugestao" onclick="usarSugestaoItem(this,'${x}')">${x}</button>`).join('')}</div>
+    <div class="sugestoes">${SUGESTOES_ITEM.map(x=>`<button type="button" class="sugestao" data-v="${esc(x)}" onclick="usarSugestaoItem(this,this.dataset.v)">${x}</button>`).join('')}</div>
     <div class="grid">
       <div><label class="lbl">Quantidade</label>
         <input class="inp item-qtd" type="number" min="0" step="any" value="${qtd}" oninput="atualizar()" aria-label="Quantidade"></div>
@@ -675,6 +699,11 @@ function docHTML(d,numero,largura){
         <div style="text-align:right"><p style="${rotulo}">Pago a</p>
           <p style="font-weight:800;font-size:17px;margin:4px 0 0;color:#0F172A">${esc(c.prof_nome||'Seu nome')}</p></div>
       </div>
+      ${d.itens.length?`<div style="margin-top:22px;border:1px solid #EEF2F7;border-radius:18px;overflow:hidden">
+        ${d.itens.map(i=>`<div style="display:flex;justify-content:space-between;gap:14px;padding:11px 14px;border-bottom:1px solid #EEF2F7;font-size:14px">
+          <span style="color:#0F172A;font-weight:600">${esc(i.desc||'Item')} <span style="color:#94A3B8;font-weight:400">· ${i.qtd} × ${moeda(i.valor)}</span></span>
+          <b style="color:#0F172A">${moeda(i.qtd*i.valor)}</b></div>`).join('')}
+      </div>`:''}
       <p style="font-size:15px;line-height:1.65;color:#334155;margin:26px 0 0">
         Referente a <b style="color:#0F172A">${esc(c.recibo_ref||c.titulo||'serviço prestado')}</b>,
         pago via <b style="color:#0F172A">${esc(c.recibo_forma||'Pix')}</b>.</p>
@@ -721,9 +750,9 @@ function docHTML(d,numero,largura){
 
     <div style="display:grid;grid-template-columns:${compacto?'1fr':'1fr 46%'};gap:${compacto?14:22}px;margin-top:24px;align-items:start">
       <div style="background:#F8FAFC;border:1px solid #EEF2F7;border-radius:16px;padding:16px;font-size:13.5px;display:grid;gap:5px;color:#334155">
-        <p style="margin:0"><b style="color:#0F172A">Pagamento:</b> ${esc(c.pagamento||'A combinar')}</p>
         ${c.prof_pix?`<p style="margin:0"><b style="color:#0F172A">Chave Pix:</b> ${esc(c.prof_pix)}</p>`:''}
         ${c.prazo?`<p style="margin:0"><b style="color:#0F172A">Prazo:</b> ${esc(c.prazo)}</p>`:''}
+        ${c.data_servico?`<p style="margin:0"><b style="color:#0F172A">Data combinada:</b> ${new Date(c.data_servico+'T12:00:00').toLocaleDateString('pt-BR')}</p>`:''}
         ${c.obs?`<p style="color:#64748B;margin:6px 0 0">${esc(c.obs).replace(/\n/g,'<br>')}</p>`:''}
       </div>
       <div style="display:grid;gap:6px;font-size:13.5px">
@@ -737,8 +766,41 @@ function docHTML(d,numero,largura){
         <div style="display:flex;justify-content:space-between;color:#64748B"><span>Restante na entrega</span><span>${moeda(d.total-d.entrada)}</span></div>`:''}
       </div>
     </div>
+    ${(c.prof_pix&&d.total>0)?`<div style="display:flex;gap:16px;align-items:center;margin-top:24px;background:#F8FAFC;border:1px solid #EEF2F7;border-radius:16px;padding:16px">
+      ${pixQR(c.prof_pix,d.entrada>0?d.entrada:d.total,c.prof_nome,c.prof_cidade)?`<img src="${pixQR(c.prof_pix,d.entrada>0?d.entrada:d.total,c.prof_nome,c.prof_cidade)}" style="width:104px;height:104px;flex-shrink:0" alt="QR Code Pix">`:''}
+      <div style="min-width:0">
+        <p style="font-weight:800;font-size:14px;margin:0;color:#0F172A">Pague com Pix</p>
+        <p style="font-size:13px;color:#64748B;margin:4px 0 0">${d.entrada>0?'Entrada de '+moeda(d.entrada):'Total de '+moeda(d.total)} · aponte a câmera pro QR Code</p>
+        <p style="font-size:11px;color:#94A3B8;margin:6px 0 0;word-break:break-all">Chave: ${esc(c.prof_pix)}</p>
+      </div>
+    </div>`:''}
     ${assinaturaHTML}
   </div>`+rodape;
+}
+function crc16(str){
+  let crc=0xFFFF;
+  for(let i=0;i<str.length;i++){crc^=str.charCodeAt(i)<<8;
+    for(let j=0;j<8;j++)crc=(crc&0x8000)?((crc<<1)^0x1021):(crc<<1);}
+  return (crc&0xFFFF).toString(16).toUpperCase().padStart(4,'0');
+}
+function pixCopiaECola(chave,valor,nome,cidade){
+  const campo=(id,v)=>id+String(v.length).padStart(2,'0')+v;
+  const limpa=t=>(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9 ]/g,'').trim().toUpperCase();
+  let payload=campo('00','01')+campo('26',campo('00','br.gov.bcb.pix')+campo('01',chave.trim()))
+    +campo('52','0000')+campo('53','986');
+  if(valor>0)payload+=campo('54',valor.toFixed(2));
+  payload+=campo('58','BR')+campo('59',(limpa(nome)||'RECEBEDOR').slice(0,25))
+    +campo('60',(limpa(cidade).split('/')[0]||'BRASIL').slice(0,15))
+    +campo('62',campo('05','***'))+'6304';
+  return payload+crc16(payload);
+}
+function pixQR(chave,valor,nome,cidade){
+  try{
+    const qr=qrcode(0,'M');
+    qr.addData(pixCopiaECola(chave,valor,nome,cidade));
+    qr.make();
+    return qr.createDataURL(5,8);
+  }catch(e){return '';}
 }
 function numeroAtual(){
   const db=lerDB();
@@ -816,6 +878,7 @@ function atualizarHero(){
   $('#hero-aprovados').textContent=moeda(soma(doMes.filter(o=>o.status==='aprovado'||o.status==='pago')));
   $('#hero-aguardando').textContent=moeda(soma(doMes.filter(o=>!o.status||o.status==='pendente')));
   const n=doMes.length;
+  $('#hero-areceber').textContent=(()=>{const f=lerDB().orcamentos.filter(o=>o.campos?.tipo!=='recibo'&&(o.status==='aprovado'||(o.pagamentos||[]).length)).reduce((t,o)=>t+faltaReceber(o),0);return f>0?'A receber: '+moeda(f):'';})();
   $('#hero-resumo').textContent=n?`${n} orçamento${n>1?'s':''} este mês.`:'Nenhum orçamento este mês ainda.';
   const orcamentos=db.orcamentos.filter(o=>o.campos?.tipo!=='recibo');
   const decididos=orcamentos.filter(o=>['aprovado','pago','recusado'].includes(o.status));
@@ -863,7 +926,9 @@ function linhaHTML(o){
     <button class="filtro-chip" onclick="duplicarOrcamento(${o.id})"><i class="fas fa-copy"></i> Duplicar</button>
     ${recibo?'':`<button class="filtro-chip" onclick="reciboDoOrcamento(${o.id})"><i class="fas fa-receipt"></i> Gerar recibo</button>`}
     ${!recibo&&(o.status||'pendente')==='pendente'?`<button class="filtro-chip" onclick="cobrarWhats(${o.id})"><i class="fab fa-whatsapp"></i> Lembrar cliente</button>`:''}
-  </div>`;
+    ${!recibo&&faltaReceber(o)>0?`<button class="filtro-chip" onclick="registrarPagamento(${o.id})"><i class="fas fa-hand-holding-dollar"></i> Registrar pagamento</button>`:''}
+  </div>
+  ${!recibo&&(o.pagamentos||[]).length?`<p style="font-size:12px;color:var(--muted);margin:0;padding:0 4px">Recebido <b style="color:var(--acento)">${moeda(recebidoDe(o))}</b> de ${moeda(o.total||0)}${faltaReceber(o)>0?' · falta <b style="color:#DC2626">'+moeda(faltaReceber(o))+'</b>':' · quitado ✓'}</p>`:''}`;
 }
 function vazioHTML(){
   return `<div class="card" style="text-align:center;padding:36px 22px">
@@ -872,6 +937,24 @@ function vazioHTML(){
     <p style="color:var(--muted);font-size:14px;margin:6px 0 18px">Crie o primeiro e envie pro cliente no WhatsApp.</p>
     <button class="btn btn-primario" onclick="comecarNovo('orcamento')">Criar meu primeiro orçamento</button>
   </div>`;
+}
+function recebidoDe(o){return (o.pagamentos||[]).reduce((s,p)=>s+(p.valor||0),0);}
+function faltaReceber(o){return Math.max(0,(o.total||0)-recebidoDe(o));}
+function registrarPagamento(id){
+  const db=lerDB(),orc=db.orcamentos.find(o=>o.id===id);
+  if(!orc)return;
+  const falta=faltaReceber(orc);
+  const entrada=prompt(`Quanto ${orc.campos?.cli_nome||'o cliente'} pagou? Falta ${moeda(falta)}.`,String(falta).replace('.',','));
+  if(entrada===null)return;
+  const valor=parseValor(entrada);
+  if(valor<=0){showToast('Valor inválido.');return;}
+  orc.pagamentos=orc.pagamentos||[];
+  orc.pagamentos.push({valor,data:new Date().toISOString()});
+  if(faltaReceber(orc)<=0)orc.status='pago';
+  else if((orc.status||'pendente')==='pendente')orc.status='aprovado';
+  gravarDB(db);renderHistorico();renderRecentes();atualizarHero();
+  showToast(faltaReceber(orc)<=0?'Quitado! 🎉':`Registrado. Falta ${moeda(faltaReceber(orc))}.`);
+  if(confirm('Gerar recibo desse pagamento agora?'))reciboDoOrcamento(id,valor);
 }
 function linhaWrap(o){return `<div style="display:grid;gap:7px">${linhaHTML(o)}</div>`;}
 function renderRecentes(){
@@ -960,14 +1043,21 @@ function duplicarOrcamento(id){
   atualizar();showView('criar');
   showToast('Cópia aberta como novo. Ajuste e envie.');
 }
-function reciboDoOrcamento(id){
+function reciboDoOrcamento(id,valorParcela){
   const orc=lerDB().orcamentos.find(o=>o.id===id);
   if(!orc)return;
   orcAtualId=null;
-  aplicarDados({...orc.campos,tipo:'recibo',recibo_valor:String(orc.total||'').replace('.',','),
+  aplicarDados({...orc.campos,tipo:'recibo',recibo_valor:String(valorParcela||orc.total||'').replace('.',','),
     recibo_ref:orc.campos.titulo||'',recibo_forma:'Pix'},orc.itens);
   atualizar();showView('criar');
   showToast('Recibo montado a partir do orçamento. Confira o valor.');
+}
+function usarTotalItensNoRecibo(){
+  const d=coletar();
+  const total=Math.max(0,d.subtotal-d.desconto);
+  document.querySelector('[name="recibo_valor"]').value=String(total.toFixed(2)).replace('.',',');
+  atualizar();
+  showToast('Valor recebido: '+moeda(total));
 }
 function cobrarWhats(id){
   const orc=lerDB().orcamentos.find(o=>o.id===id);
@@ -1124,8 +1214,9 @@ function enviarWhats(){
       d.desconto>0?`Desconto: − ${moeda(d.desconto)}`:null,'',
       `*TOTAL: ${moeda(d.total)}*`,
       d.entrada>0?`Entrada (${d.entradaPct}%): ${moeda(d.entrada)} · Restante na entrega: ${moeda(d.total-d.entrada)}`:null,
-      `Pagamento: ${c.pagamento||'A combinar'}`,
       c.prof_pix?`Chave Pix: ${c.prof_pix}`:null,
+      c.prof_pix&&d.total>0?`Pix copia e cola (${d.entrada>0?'entrada':'total'}):\n${pixCopiaECola(c.prof_pix,d.entrada>0?d.entrada:d.total,c.prof_nome,c.prof_cidade)}`:null,
+      c.prof_zap?`✅ Pra aprovar, toque aqui: https://wa.me/55${c.prof_zap.replace(/\D/g,'')}?text=${encodeURIComponent('Aprovado o orçamento de '+moeda(d.total)+' ('+(c.titulo||'serviço')+'). Pode começar!')}`:null,
       c.prazo?`Prazo: ${c.prazo}`:null,
       c.obs?'':null,c.obs||null,'',
       `${c.prof_nome}${c.prof_profissao?' · '+c.prof_profissao:''}`
