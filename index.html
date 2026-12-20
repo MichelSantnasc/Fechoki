@@ -166,6 +166,17 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
 </head>
 <body data-tipo="orcamento" data-modo="claro">
 <div id="toast"></div>
+<div id="barra-sync" aria-hidden="true" style="position:fixed;top:0;left:0;right:0;height:4px;z-index:1300;background:transparent;overflow:hidden;pointer-events:none">
+  <div id="barra-sync-luz" style="height:100%;width:38%;border-radius:999px;opacity:0;
+    background:linear-gradient(90deg,transparent,#00E676,#00B0FF,transparent);
+    box-shadow:0 0 12px #00E676,0 0 22px rgba(0,176,255,.8);transform:translateX(-110%)"></div>
+</div>
+<style>
+@keyframes syncVaiVolta{0%{transform:translateX(-110%)}50%{transform:translateX(270%)}100%{transform:translateX(-110%)}}
+#barra-sync.sincronizando #barra-sync-luz{opacity:1;animation:syncVaiVolta 1.15s ease-in-out infinite}
+#barra-sync.ok{background:linear-gradient(90deg,#00E676,#00B0FF);box-shadow:0 0 10px rgba(0,230,118,.65)}
+#barra-sync.erro{background:#DC2626;box-shadow:0 0 10px rgba(220,38,38,.7)}
+</style>
 <div id="tela-login" style="display:none;position:fixed;inset:0;z-index:1200;background:var(--bg);overflow:auto">
   <div style="max-width:440px;margin:0 auto;padding:56px 22px 40px;text-align:center">
     <p class="logo" style="font-size:44px;margin:0">Fecho<span style="color:var(--esmeralda)">ki</span></p>
@@ -1301,6 +1312,18 @@ function cobrarWhats(id){
 /* ===== Google Drive (cofre do prestador) ===== */
 const GOOGLE_CLIENT_ID='839437586868-2e520umbnijhda6e1gsqpnf8lk56gpgu.apps.googleusercontent.com';
 let googleToken=null,googleArquivoId=null,googleTimer=null;
+let syncAtivos=0;
+function barraSync(estado){
+  const b=$('#barra-sync'); if(!b)return;
+  if(estado==='inicio'){syncAtivos++;b.className='sincronizando';}
+  else if(estado==='fim'){
+    syncAtivos=Math.max(0,syncAtivos-1);
+    if(!syncAtivos){b.className='ok';setTimeout(()=>{if(!syncAtivos)b.className='';},1600);}
+  }else if(estado==='erro'){
+    syncAtivos=Math.max(0,syncAtivos-1);
+    b.className='erro';setTimeout(()=>{if(!syncAtivos)b.className='';},2600);
+  }
+}
 function googleErro(mostrar){$('#google-erro')?.classList.toggle('hidden',!mostrar);}
 async function tentarSyncDeNovo(){
   googleErro(false);
@@ -1396,6 +1419,7 @@ async function driveFetch(url,opcoes={}){
 }
 async function sincronizarGoogle(primeira){
   if(!googleToken)return;
+  barraSync('inicio');
   try{
     if(!googleArquivoId){
       const r=await driveFetch("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name='fechoki-dados.json'&fields=files(id,modifiedTime)");
@@ -1428,6 +1452,7 @@ async function sincronizarGoogle(primeira){
         atualizar();renderHistorico();renderRecentes();renderParados();atualizarHero();
         await enviarGoogle();
         googleErro(false);
+        barraSync('fim');
         googleStatus('Conectado'+(localStorage.getItem('fechoki-google')?' como '+localStorage.getItem('fechoki-google'):'')+' · salvo no seu Drive ✓',true);
         return;
       }
@@ -1436,19 +1461,23 @@ async function sincronizarGoogle(primeira){
         if(remoto.proximoNumero)guardarContador(remoto.proximoNumero);
         aplicarDados(remoto.rascunho?.campos||{...remoto.profissional,tipo:'orcamento'},remoto.rascunho?.itens||null);
         atualizar();renderHistorico();renderRecentes();renderParados();atualizarHero();
+        barraSync('fim');
         googleStatus('Conectado · dados restaurados do seu Drive ✓',true);
         showToast('Dados restaurados do Google Drive.');
         return;
       }
     }
     if((!local.orcamentos||local.orcamentos.length===0)&&googleArquivoId){
+      barraSync('fim');
       googleStatus('Conectado · nada pra enviar deste aparelho.',true);return;
     }
     await enviarGoogle();
     googleErro(false);
     googleStatus('Conectado'+(localStorage.getItem('fechoki-google')?' como '+localStorage.getItem('fechoki-google'):'')+' · salvo no seu Drive ✓',true);
+    barraSync('fim');
     if(primeira)showToast('Tudo salvo no seu Google Drive.');
   }catch(e){
+    barraSync('erro');
     googleStatus('Conectado, mas a última sincronização falhou.',true);
     googleErro(true);
     showToast('⚠️ Não salvou na nuvem. Dados seguros no aparelho.');
