@@ -781,7 +781,7 @@ function docHTML(d,numero,largura){
     <div style="display:grid;grid-template-columns:${compacto?'1fr':'1fr 46%'};gap:${compacto?14:22}px;margin-top:24px;align-items:start">
       <div style="background:#F8FAFC;border:1px solid #EEF2F7;border-radius:16px;padding:16px;font-size:13.5px;display:grid;gap:5px;color:#334155">
         ${(mostrarPag&&c.pagamento)?`<p style="margin:0"><b style="color:#0F172A">Pagamento:</b> ${esc(c.pagamento)}</p>`:''}
-        ${c.prof_pix?`<p style="margin:0"><b style="color:#0F172A">Chave Pix:</b> ${esc(c.prof_pix)}</p>`:''}
+        ${(mostrarPag&&c.prof_pix)?`<p style="margin:0"><b style="color:#0F172A">Chave Pix:</b> ${esc(c.prof_pix)}</p>`:''}
         ${c.prazo?`<p style="margin:0"><b style="color:#0F172A">Prazo:</b> ${esc(c.prazo)}</p>`:''}
         ${c.data_servico?`<p style="margin:0"><b style="color:#0F172A">Data combinada:</b> ${new Date(c.data_servico+'T12:00:00').toLocaleDateString('pt-BR')}</p>`:''}
         ${c.obs?`<p style="color:#64748B;margin:6px 0 0">${esc(c.obs).replace(/\n/g,'<br>')}</p>`:''}
@@ -793,7 +793,7 @@ function docHTML(d,numero,largura){
           <span style="font-weight:800;letter-spacing:.06em;font-size:13px">TOTAL</span>
           <span style="font-size:${totalPx}px;font-weight:800;letter-spacing:-.02em">${moeda(d.total)}</span>
         </div>
-        ${d.entrada>0?`<div style="display:flex;justify-content:space-between;color:${cor};font-weight:700"><span>Entrada (${d.entradaPct}%)</span><span>${moeda(d.entrada)}</span></div>
+        ${(mostrarPag&&d.entrada>0)?`<div style="display:flex;justify-content:space-between;color:${cor};font-weight:700"><span>Entrada (${d.entradaPct}%)</span><span>${moeda(d.entrada)}</span></div>
         <div style="display:flex;justify-content:space-between;color:#64748B"><span>Restante na entrega</span><span>${moeda(d.total-d.entrada)}</span></div>`:''}
       </div>
     </div>
@@ -1267,9 +1267,9 @@ function enviarWhats(){
       ...d.itens.map(i=>`• ${i.desc} — ${i.qtd} × ${moeda(i.valor)} = *${moeda(i.qtd*i.valor)}*`),
       d.desconto>0?`Desconto: − ${moeda(d.desconto)}`:null,'',
       `*TOTAL: ${moeda(d.total)}*`,
-      d.entrada>0?`Entrada (${d.entradaPct}%): ${moeda(d.entrada)} · Restante na entrega: ${moeda(d.total-d.entrada)}`:null,
+      (mostrarPag&&d.entrada>0)?`Entrada (${d.entradaPct}%): ${moeda(d.entrada)} · Restante na entrega: ${moeda(d.total-d.entrada)}`:null,
       (mostrarPag&&c.pagamento)?`Pagamento: ${c.pagamento}`:null,
-      c.prof_pix?`Chave Pix: ${c.prof_pix}`:null,
+      (mostrarPag&&c.prof_pix)?`Chave Pix: ${c.prof_pix}`:null,
       mostrarQR&&c.prof_pix&&d.total>0?`Pix copia e cola (${d.entrada>0?'entrada':'total'}):\n${pixCopiaECola(c.prof_pix,d.entrada>0?d.entrada:d.total,c.prof_nome,c.prof_cidade)}`:null,
       c.prof_zap?`✅ Pra aprovar, toque aqui: https://wa.me/55${c.prof_zap.replace(/\D/g,'')}?text=${encodeURIComponent('Aprovado o orçamento de '+moeda(d.total)+' ('+(c.titulo||'serviço')+'). Pode começar!')}`:null,
       c.prazo?`Prazo: ${c.prazo}`:null,
