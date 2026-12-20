@@ -139,7 +139,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
   .previa-pc{position:sticky;top:96px;}}
 @media(max-width:1023px){.previa-pc{display:none;}}
 .item{border:1px solid var(--line);border-radius:18px;padding:14px;background:color-mix(in srgb,var(--muted) 5%,transparent);}
-.item .grid{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:10px;}
+.item .grid{display:grid;grid-template-columns:70px 96px minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:10px;}
 .barra-acoes{position:sticky;bottom:104px;z-index:50;background:color-mix(in srgb,var(--surface) 94%,transparent);
   backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:24px;box-shadow:0 20px 44px rgba(15,23,42,.16);padding:14px;}
 @media(min-width:1024px){.barra-acoes{bottom:20px;}}
@@ -326,8 +326,13 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
 
   <!-- ===== HISTÓRICO ===== -->
   <section class="view" id="view-historico">
-    <h1 class="titulo">Histórico</h1>
+    <h1 class="titulo">Documentos</h1>
     <p class="sub">Toque num item pra abrir. Toque no status pra mudar.</p>
+    <div class="seg" style="margin-bottom:14px;grid-template-columns:1fr 1fr 1fr">
+      <button type="button" class="aba-doc ativo" data-aba="todos" onclick="setAbaDoc('todos')">Todos</button>
+      <button type="button" class="aba-doc" data-aba="orcamento" onclick="setAbaDoc('orcamento')">Orçamentos</button>
+      <button type="button" class="aba-doc" data-aba="recibo" onclick="setAbaDoc('recibo')">Recibos</button>
+    </div>
     <div style="position:relative;margin-bottom:14px">
       <i class="fas fa-magnifying-glass" style="position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--muted)"></i>
       <input class="inp" id="busca" placeholder="Buscar cliente ou serviço..." style="padding-left:44px;border-radius:999px" oninput="renderHistorico()">
@@ -342,9 +347,20 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
     <div id="lista-historico" style="display:grid;gap:10px"></div>
   </section>
 
+  <!-- ===== CLIENTES ===== -->
+  <section class="view" id="view-clientes">
+    <h1 class="titulo">Clientes</h1>
+    <p class="sub">Quem já fez orçamento com você. Toque pra ver e criar novo.</p>
+    <div style="position:relative;margin-bottom:14px">
+      <i class="fas fa-magnifying-glass" style="position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--muted)"></i>
+      <input class="inp" id="busca-cliente" placeholder="Buscar cliente..." style="padding-left:44px;border-radius:999px" oninput="renderClientes()">
+    </div>
+    <div id="lista-clientes" style="display:grid;gap:10px"></div>
+  </section>
+
   <!-- ===== AJUSTES ===== -->
   <section class="view" id="view-ajustes">
-    <h1 class="titulo">Ajustes</h1>
+    <h1 class="titulo">Mais</h1>
     <p class="sub">Seus dados aparecem em todo documento. Ficam salvos neste aparelho.</p>
     <div style="display:grid;gap:16px;max-width:680px">
       <section class="card">
@@ -410,10 +426,10 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
 <!-- navegação -->
 <nav class="bottomnav">
   <button class="nav-item ativo" data-nav="inicio" onclick="showView('inicio')"><i class="fas fa-house"></i>Início</button>
-  <button class="nav-item" data-nav="historico" onclick="showView('historico')"><i class="fas fa-folder-open"></i>Histórico</button>
+  <button class="nav-item" data-nav="historico" onclick="showView('historico')"><i class="fas fa-folder-open"></i>Documentos</button>
   <button class="nav-novo" onclick="comecarNovo('orcamento')" aria-label="Novo"><i class="fas fa-plus"></i></button>
-  <button class="nav-item" data-nav="criar" onclick="showView('criar')"><i class="fas fa-pen"></i>Criar</button>
-  <button class="nav-item" data-nav="ajustes" onclick="showView('ajustes')"><i class="fas fa-gear"></i>Ajustes</button>
+  <button class="nav-item" data-nav="clientes" onclick="showView('clientes')"><i class="fas fa-users"></i>Clientes</button>
+  <button class="nav-item" data-nav="ajustes" onclick="showView('ajustes')"><i class="fas fa-ellipsis"></i>Mais</button>
 </nav>
 
 <!-- opções de envio -->
@@ -449,7 +465,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
 </div>
 
 <script>
-let orcAtualId=null, logoProf='', assinatura='', filtroHistorico='todos';
+let orcAtualId=null, logoProf='', assinatura='', abaDoc='todos',filtroHistorico='todos';
 const KEY='orcafacil-v1';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 
@@ -475,7 +491,8 @@ function maskPhone(input){
 /* ===== navegação ===== */
 function showView(nome){
   $$('.view').forEach(v=>v.classList.toggle('ativa',v.id==='view-'+nome));
-  $$('.nav-item').forEach(n=>n.classList.toggle('ativo',n.dataset.nav===nome));
+  $$('.nav-item').forEach(n=>n.classList.toggle('ativo',n.dataset.nav===nome||(nome==='criar'&&n.dataset.nav==='historico')));
+  if(nome==='clientes')renderClientes();
   window.scrollTo({top:0});
   if(nome==='inicio'){atualizarHero();renderRecentes();}
   if(nome==='historico')renderHistorico();
@@ -568,7 +585,7 @@ function renderSugestoesTitulo(){
 }
 
 /* ===== itens e coleta ===== */
-function addItem(desc='',qtd=0,valor=''){
+function addItem(desc='',qtd=0,valor='',unidade='un'){
   const div=document.createElement('div');
   div.className='item';
   div.innerHTML=`
@@ -578,6 +595,9 @@ function addItem(desc='',qtd=0,valor=''){
     <div class="sugestoes">${SUGESTOES_ITEM.map(x=>`<button type="button" class="sugestao" onclick="usarSugestaoItem(this,'${x}')">${x}</button>`).join('')}</div>
     <div class="grid">
       <input class="inp item-qtd" type="number" min="0" step="any" value="${qtd}" oninput="atualizar()" aria-label="Quantidade">
+      <select class="inp item-unidade" onchange="atualizar()" aria-label="Unidade">
+        ${['un','m²','diária','hora','serviço'].map(u=>`<option ${u===unidade?'selected':''}>${u}</option>`).join('')}
+      </select>
       <input class="inp item-valor" inputmode="decimal" placeholder="Valor R$ 0,00" value="${esc(valor)}" oninput="atualizar()" aria-label="Valor">
       <span style="display:flex;gap:2px">
         <button style="background:none;border:none;color:var(--acento);font-size:16px;cursor:pointer;padding:6px" onclick="salvarNoCatalogo(this)" title="Salvar nos meus preços" aria-label="Salvar nos meus preços"><i class="fas fa-bookmark"></i></button>
@@ -594,7 +614,8 @@ function coletar(){
   const itens=$$('.item').map(it=>({
     desc:it.querySelector('.item-desc').value.trim(),
     qtd:parseValor(it.querySelector('.item-qtd').value)||0,
-    valor:parseValor(it.querySelector('.item-valor').value)
+    valor:parseValor(it.querySelector('.item-valor').value),
+    unidade:it.querySelector('.item-unidade')?.value||'un'
   })).filter(i=>i.desc||i.valor>0);
   const subtotal=itens.reduce((s,i)=>s+i.qtd*i.valor,0);
   const desconto=Math.min(parseValor(campos.desconto),subtotal);
@@ -672,7 +693,7 @@ function docHTML(d,numero,largura){
   const linhas=d.itens.length?d.itens.map(i=>`
     <div style="display:grid;grid-template-columns:${cols};gap:${gapCols}px;align-items:center;padding:${padLinha};border-bottom:1px solid #EEF2F7">
       <p style="font-weight:600;font-size:14px;margin:0;color:#0F172A">${esc(i.desc||'Item')}</p>
-      <p style="font-size:13px;color:#64748B;text-align:center;margin:0">${i.qtd}</p>
+      <p style="color:#64748B;font-size:12.5px;text-align:center;margin:0">${i.qtd} ${esc(i.unidade||'')}</p>
       <p style="font-size:13px;color:#64748B;text-align:right;margin:0">${moeda(i.valor)}</p>
       <p style="font-weight:700;font-size:14px;text-align:right;margin:0;color:#0F172A">${moeda(i.qtd*i.valor)}</p>
     </div>`).join('')
@@ -760,7 +781,7 @@ function aplicarDados(campos,itens){
   setTipo(campos?.tipo||'orcamento',true);
   if(campos?.cor)setCor(campos.cor,true);
   $('#itens').innerHTML='';
-  if(itens&&itens.length)itens.forEach(i=>addItem(i.desc,i.qtd,i.valor?String(i.valor).replace('.',','):''));
+  if(itens&&itens.length)itens.forEach(i=>addItem(i.desc,i.qtd,i.valor?String(i.valor).replace('.',','):'',i.unidade||'un'));
   else addItem();
 }
 function salvarNoHistorico(){
@@ -771,7 +792,14 @@ function salvarNoHistorico(){
     orcAtualId=orc.id;db.orcamentos.unshift(orc);
   }
   Object.assign(orc,{campos:d.campos,itens:d.itens,total:d.total,atualizadoEm:new Date().toISOString()});
-  gravarDB(db);renderHistorico();renderRecentes();atualizarHero();
+  if(d.campos.cli_nome?.trim()){
+    db.clientes=db.clientes||[];
+    const k=d.campos.cli_nome.trim().toLowerCase();
+    const ex=db.clientes.find(c=>c.nome.toLowerCase()===k);
+    if(ex)ex.zap=d.campos.cli_zap||ex.zap;
+    else db.clientes.push({nome:d.campos.cli_nome.trim(),zap:d.campos.cli_zap||''});
+  }
+  gravarDB(db);renderHistorico();renderRecentes();atualizarHero();renderClientes();
   return orc;
 }
 function novoOrcamento(tipo='orcamento'){
@@ -861,17 +889,59 @@ function setFiltro(f){
   $$('.filtro-chip').forEach(c=>c.classList.toggle('ativo',c.dataset.filtro===f));
   renderHistorico();
 }
+function setAbaDoc(a){
+  abaDoc=a;
+  $$('.aba-doc').forEach(c=>c.classList.toggle('ativo',c.dataset.aba===a));
+  renderHistorico();
+}
 function renderHistorico(){
   const db=lerDB();
   const busca=($('#busca')?.value||'').toLowerCase().trim();
   const visiveis=db.orcamentos.filter(o=>{
-    const okStatus=filtroHistorico==='todos'||statusDe(o)===filtroHistorico;
+    const okStatus=(filtroHistorico==='todos'||statusDe(o)===filtroHistorico)&&(abaDoc==='todos'||(o.campos?.tipo||'orcamento')===abaDoc);
     const texto=((o.campos?.cli_nome||'')+' '+(o.campos?.titulo||'')+' '+(o.campos?.recibo_ref||'')).toLowerCase();
     return okStatus&&(!busca||texto.includes(busca));
   });
   $('#lista-historico').innerHTML=!db.orcamentos.length?vazioHTML()
     :!visiveis.length?'<p style="color:var(--muted);text-align:center;padding:22px 0">Nada encontrado por aqui.</p>'
     :visiveis.map(linhaWrap).join('');
+}
+function clientesAgrupados(){
+  const db=lerDB(),mapa=new Map();
+  (db.clientes||[]).forEach(c=>mapa.set(c.nome.toLowerCase(),{nome:c.nome,zap:c.zap||'',docs:0,total:0,ultimo:null}));
+  db.orcamentos.forEach(o=>{
+    const nome=(o.campos?.cli_nome||'').trim(); if(!nome)return;
+    const k=nome.toLowerCase();
+    if(!mapa.has(k))mapa.set(k,{nome,zap:o.campos?.cli_zap||'',docs:0,total:0,ultimo:null});
+    const c=mapa.get(k);
+    if(o.campos?.cli_zap)c.zap=o.campos.cli_zap;
+    c.docs++; if(o.campos?.tipo!=='recibo')c.total+=o.total||0;
+    if(!c.ultimo||o.criadoEm>c.ultimo)c.ultimo=o.criadoEm;
+  });
+  return [...mapa.values()].sort((a,b)=>(b.ultimo||'')>(a.ultimo||'')?1:-1);
+}
+function renderClientes(){
+  const el=$('#lista-clientes'); if(!el)return;
+  const busca=($('#busca-cliente')?.value||'').toLowerCase().trim();
+  const lista=clientesAgrupados().filter(c=>!busca||c.nome.toLowerCase().includes(busca));
+  el.innerHTML=!lista.length
+    ?'<div class="card" style="text-align:center;padding:34px 22px"><p class="logo" style="font-size:19px;margin:0 0 6px">Nenhum cliente ainda</p><p style="color:var(--muted);font-size:14px;margin:0 0 18px">Quando você salvar um orçamento, o cliente aparece aqui.</p><button class="btn btn-primario" onclick="comecarNovo(\'orcamento\')">Criar orçamento</button></div>'
+    :lista.map(c=>`
+    <div class="card" style="padding:16px 18px;display:flex;align-items:center;gap:14px">
+      <span style="width:46px;height:46px;border-radius:15px;background:var(--acento-claro);color:var(--acento);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;flex-shrink:0">${esc(c.nome.trim()[0].toUpperCase())}</span>
+      <div style="flex:1;min-width:0">
+        <p style="font-weight:800;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.nome)}</p>
+        <p style="color:var(--muted);font-size:12.5px;margin:2px 0 0">${c.docs} documento${c.docs===1?'':'s'} · ${moeda(c.total)} orçados${c.ultimo?' · último em '+new Date(c.ultimo).toLocaleDateString('pt-BR'):''}</p>
+      </div>
+      ${c.zap?`<a class="btn btn-zap" style="min-height:42px;padding:10px 14px" href="https://wa.me/55${c.zap.replace(/\D/g,'')}" target="_blank" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>`:''}
+      <button class="btn btn-suave" style="min-height:42px;padding:10px 14px" onclick="novoParaCliente('${esc(c.nome).replace(/'/g,"\\'")}','${esc(c.zap)}')">Novo</button>
+    </div>`).join('');
+}
+function novoParaCliente(nome,zap){
+  novoOrcamento('orcamento');
+  document.querySelector('[name="cli_nome"]').value=nome;
+  document.querySelector('[name="cli_zap"]').value=zap||'';
+  atualizar();showView('criar');
 }
 function abrirOrcamento(id){
   const orc=lerDB().orcamentos.find(o=>o.id===id);
@@ -905,7 +975,7 @@ function renderCatalogo(){
   $('#catalogo').style.display=cat.length?'block':'none';
   $('#catalogo-chips').innerHTML=cat.map((c,i)=>`
     <span style="display:inline-flex;align-items:center;gap:6px;background:var(--acento-claro);color:var(--acento);font-size:12px;font-weight:800;border-radius:999px;padding:8px 8px 8px 14px">
-      <button style="background:none;border:none;color:inherit;font:inherit;cursor:pointer;padding:0" onclick="usarDoCatalogo(${i})">${esc(c.desc)} · ${moeda(c.valor)}</button>
+      <button style="background:none;border:none;color:inherit;font:inherit;cursor:pointer;padding:0" onclick="usarDoCatalogo(${i})">${esc(c.desc)} · ${moeda(c.valor)}${c.unidade&&c.unidade!=='un'?'/'+esc(c.unidade):''}</button>
       <button style="background:none;border:none;color:inherit;cursor:pointer;padding:0 4px;opacity:.6" onclick="removerDoCatalogo(${i})" aria-label="Remover">✕</button>
     </span>`).join('');
 }
@@ -916,15 +986,15 @@ function salvarNoCatalogo(btn){
   if(!desc||valor<=0){showToast('Preencha descrição e valor pra salvar o preço.');return;}
   const db=lerDB();db.catalogo=db.catalogo||[];
   if(db.catalogo.some(c=>c.desc.toLowerCase()===desc.toLowerCase())){showToast('Esse preço já está no catálogo.');return;}
-  db.catalogo.push({desc,valor});gravarDB(db);renderCatalogo();
+  db.catalogo.push({desc,valor,unidade:it.querySelector('.item-unidade')?.value||'un'});gravarDB(db);renderCatalogo();
   showToast('Salvo em Meus preços.');
 }
 function usarDoCatalogo(i){
   const c=(lerDB().catalogo||[])[i];
   if(!c)return;
   const vazio=$$('.item').find(it=>!it.querySelector('.item-desc').value.trim());
-  if(vazio){vazio.querySelector('.item-desc').value=c.desc;vazio.querySelector('.item-valor').value=String(c.valor).replace('.',',');}
-  else addItem(c.desc,1,String(c.valor).replace('.',','));
+  if(vazio){vazio.querySelector('.item-desc').value=c.desc;vazio.querySelector('.item-valor').value=String(c.valor).replace('.',',');const u=vazio.querySelector('.item-unidade');if(u)u.value=c.unidade||'un';}
+  else addItem(c.desc,0,String(c.valor).replace('.',','),c.unidade||'un');
   atualizar();
 }
 function removerDoCatalogo(i){
@@ -1100,7 +1170,7 @@ function enviarWhats(){
     texto=[
       `Olá, ${c.cli_nome}! Segue o orçamento Nº ${orc.numero}:`,'',
       `*${c.titulo||'Serviço'}*`,
-      ...d.itens.map(i=>`• ${i.desc} — ${i.qtd} × ${moeda(i.valor)} = *${moeda(i.qtd*i.valor)}*`),
+      ...d.itens.map(i=>`• ${i.desc} — ${i.qtd} ${i.unidade||''} × ${moeda(i.valor)} = *${moeda(i.qtd*i.valor)}*`),
       d.desconto>0?`Desconto: − ${moeda(d.desconto)}`:null,'',
       `*TOTAL: ${moeda(d.total)}*`,
       d.entrada>0?`Entrada (${d.entradaPct}%): ${moeda(d.entrada)} · Restante na entrega: ${moeda(d.total-d.entrada)}`:null,
