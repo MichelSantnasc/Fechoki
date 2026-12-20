@@ -1483,7 +1483,10 @@ function restaurarGoogle(){
     }else reconectarSilencioso();
   }
 }
+let tentouSilencioso=false;
 function reconectarSilencioso(){
+  if(tentouSilencioso)return;
+  tentouSilencioso=true;
   let salvo=null;try{salvo=localStorage.getItem('fechoki-google');}catch(e){}
   if(!salvo||googleToken)return;
   const tentar=()=>{
