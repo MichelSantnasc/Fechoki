@@ -490,6 +490,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
       </section>
       <section class="card">
         <h2><i class="fas fa-database"></i>Backup dos dados</h2>
+        <p id="tamanho-dados" style="color:var(--muted);font-size:13px;margin:-8px 0 14px"></p>
         <p style="color:var(--muted);font-size:13px;margin:-8px 0 14px">Tudo fica só neste aparelho. Baixe uma cópia pra não perder se trocar de celular.</p>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
           <button class="btn btn-suave" onclick="exportarBackup()"><i class="fas fa-download"></i> Baixar backup</button>
@@ -989,7 +990,10 @@ function lerDB(){
 }
 function gravarDB(db,semSync){
   if(!semSync)db.atualizadoEm=Date.now();
-  try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}
+  try{localStorage.setItem(KEY,JSON.stringify(db));}
+  catch(e){
+    if(typeof showToast==='function')showToast('⚠️ Aparelho sem espaço pra salvar. Baixe um backup nos Ajustes e apague orçamentos antigos.');
+  }
   if(!semSync&&typeof agendarSyncGoogle==='function')agendarSyncGoogle();
 }
 const KEY_CONTADOR='fechoki-contador';
@@ -1208,6 +1212,13 @@ function ciclarStatus(id){
 }
 
 /* ===== catálogo, duplicar, recibo, cobrança, backup ===== */
+function mostrarTamanhoDados(){
+  const el=$('#tamanho-dados'); if(!el)return;
+  let bytes=0;try{bytes=(localStorage.getItem(KEY)||'').length;}catch(e){}
+  const kb=Math.round(bytes/1024);
+  const limite=5120;
+  el.textContent=`Dados neste aparelho: ${kb} KB de ~${limite/1024} MB do navegador (${Math.min(100,Math.round(kb/limite*100))}%).`+(kb/limite>0.7?' Perto do limite: baixe backup e apague antigos.':'');
+}
 function renderCatalogoAjustes(){
   const cat=lerDB().catalogo||[];
   const el=$('#catalogo-ajustes'); if(!el)return;
@@ -1760,7 +1771,7 @@ function initPWA(){
   initAssinatura();
   setModo(db.modo||'auto');
   if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if((lerDB().modo||'auto')==='auto')setModo('auto');});
-  mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();mostrarValidade=!!lerDB().mostrarValidade;pintarToggleVal();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();mostrarTelaLoginSePreciso();restaurarGoogle();renderCatalogoAjustes();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
+  mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();mostrarValidade=!!lerDB().mostrarValidade;pintarToggleVal();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();mostrarTelaLoginSePreciso();restaurarGoogle();renderCatalogoAjustes();mostrarTamanhoDados();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
   showView('inicio');
 })();
 </script>
