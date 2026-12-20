@@ -299,7 +299,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
           <h2><i class="fas fa-file-contract"></i>Condições<span class="passo">Passo 3</span></h2>
           <div class="grade">
             <div><label class="lbl">Validade (dias)</label><input class="inp" name="validade" type="number" min="0" value="0" oninput="atualizar()">
-              <div style="display:flex;gap:6px;margin-top:8px">${[0,7,15,30].map(n=>`<button type="button" class="sugestao" style="flex:1;padding:7px 4px" onclick="document.querySelector('[name=validade]').value=${n};atualizar()">${n===0?'Sem':n+' dias'}</button>`).join('')}</div></div>
+              <div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="sugestao" style="flex:1;padding:7px 4px" onclick="document.querySelector('[name=validade]').value=0;atualizar()">Sem</button><button type="button" class="sugestao" style="flex:1;padding:7px 4px" onclick="document.querySelector('[name=validade]').value=7;atualizar()">7 dias</button><button type="button" class="sugestao" style="flex:1;padding:7px 4px" onclick="document.querySelector('[name=validade]').value=15;atualizar()">15 dias</button><button type="button" class="sugestao" style="flex:1;padding:7px 4px" onclick="document.querySelector('[name=validade]').value=30;atualizar()">30 dias</button></div></div>
             <div><label class="lbl">Prazo do serviço</label>
               <input class="inp" name="prazo" placeholder="Escolha ou escreva o prazo" autocomplete="off"
                 onfocus="mostrarSugestoes('sug-prazo')" onblur="esconderSugestoes('sug-prazo')" oninput="atualizar()">
@@ -309,7 +309,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
                 <option value="" selected>Selecione</option><option>Pix</option><option>Dinheiro</option><option>Cartão de crédito</option>
                 <option>Pix ou dinheiro</option><option>A combinar</option>
               </select>
-              <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${['Pix','Dinheiro','Cartão de crédito','A combinar'].map(n=>`<button type="button" class="sugestao" style="flex:1;padding:7px 10px" onclick="document.querySelector('[name=pagamento]').value='${n}';atualizar()">${n}</button>`).join('')}</div></div>
+              <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="sugestao" style="flex:1;padding:7px 10px" onclick="document.querySelector('[name=pagamento]').value='Pix';atualizar()">Pix</button><button type="button" class="sugestao" style="flex:1;padding:7px 10px" onclick="document.querySelector('[name=pagamento]').value='Dinheiro';atualizar()">Dinheiro</button><button type="button" class="sugestao" style="flex:1;padding:7px 10px" onclick="document.querySelector('[name=pagamento]').value='Cartão de crédito';atualizar()">Cartão de crédito</button><button type="button" class="sugestao" style="flex:1;padding:7px 10px" onclick="document.querySelector('[name=pagamento]').value='A combinar';atualizar()">A combinar</button></div></div>
             <div class="inteira"><label class="lbl">Observações</label>
               <textarea class="inp" name="obs" rows="3" placeholder="Ex: Material incluso. Garantia de 90 dias do serviço." oninput="atualizar()"></textarea></div>
           </div>
