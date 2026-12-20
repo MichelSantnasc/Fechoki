@@ -139,7 +139,8 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
   .previa-pc{position:sticky;top:96px;}}
 @media(max-width:1023px){.previa-pc{display:none;}}
 .item{border:1px solid var(--line);border-radius:18px;padding:14px;background:color-mix(in srgb,var(--muted) 5%,transparent);}
-.item .grid{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:10px;}
+.item .grid{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:12px;align-items:end;margin-top:12px;}
+.item{background:color-mix(in srgb,var(--muted) 5%,transparent);border:1.5px solid var(--line);border-radius:18px;padding:16px;}
 .barra-acoes{position:sticky;bottom:104px;z-index:50;background:color-mix(in srgb,var(--surface) 94%,transparent);
   backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:24px;box-shadow:0 20px 44px rgba(15,23,42,.16);padding:14px;}
 @media(min-width:1024px){.barra-acoes{bottom:20px;}}
@@ -252,6 +253,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
             <div class="inteira"><label class="lbl">Serviço / título * <span style="text-transform:none;letter-spacing:0;font-weight:600">(pode marcar mais de um)</span></label>
               <input class="inp" name="titulo" placeholder="Escolha ou escreva o serviço" autocomplete="off"
                 onfocus="mostrarSugestoes('sug-titulo');marcarSugestoesTitulo()" oninput="marcarSugestoesTitulo();atualizar()">
+              <div id="titulo-selecionados" style="display:none;flex-wrap:wrap;gap:8px;margin-top:10px"></div>
               <div class="sugestoes" id="sug-titulo"></div>
             </div>
           </div>
@@ -259,16 +261,23 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
 
         <section class="card" id="sec-itens">
           <h2><i class="fas fa-list-check"></i>Itens<span class="passo">Passo 2</span></h2>
-          <p style="color:var(--muted);font-size:13px;margin:-8px 0 14px">Serviço e material, um por linha. O total soma sozinho.</p>
+          <p style="color:var(--muted);font-size:13px;margin:-8px 0 14px">Um serviço ou material por item: descrição, quantidade e valor. O total soma sozinho.</p>
           <div id="catalogo" style="display:none;margin-bottom:14px">
             <p class="lbl">Meus preços — toque pra adicionar</p>
             <div id="catalogo-chips" style="display:flex;flex-wrap:wrap;gap:8px"></div>
           </div>
           <div id="itens" style="display:grid;gap:12px"></div>
           <button class="btn btn-suave" style="width:100%;margin-top:14px;border:2px dashed color-mix(in srgb,var(--acento) 45%,transparent);background:transparent" onclick="addItem()"><i class="fas fa-plus"></i> Adicionar item</button>
-          <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:16px">
-            <div><label class="lbl">Desconto (R$)</label><input class="inp" name="desconto" inputmode="decimal" placeholder="0,00" oninput="atualizar()"></div>
-            <div><label class="lbl">Entrada / sinal (%)</label><input class="inp" name="entrada_pct" type="number" min="0" max="100" placeholder="Ex: 50" oninput="atualizar()"></div>
+          <div style="border-top:1.5px dashed var(--line);margin-top:18px;padding-top:16px;display:grid;gap:14px">
+            <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px">
+              <div><label class="lbl">Desconto (R$)</label><input class="inp" name="desconto" inputmode="decimal" placeholder="0,00" oninput="atualizar()"></div>
+              <div><label class="lbl">Entrada / sinal (%)</label><input class="inp" name="entrada_pct" type="number" min="0" max="100" placeholder="Ex: 50" oninput="atualizar()"></div>
+            </div>
+            <div style="background:var(--acento-claro);border-radius:16px;padding:14px 16px;display:grid;gap:5px;font-size:14px">
+              <div style="display:flex;justify-content:space-between;color:var(--muted)"><span>Subtotal dos itens</span><b id="resumo-subtotal" style="color:var(--ink)">R$ 0,00</b></div>
+              <div style="display:flex;justify-content:space-between;color:var(--muted)"><span>Desconto</span><b id="resumo-desconto" style="color:#DC2626">− R$ 0,00</b></div>
+              <div style="display:flex;justify-content:space-between;font-size:17px"><span style="font-weight:800">Total</span><b id="resumo-total" style="color:var(--acento)">R$ 0,00</b></div>
+            </div>
           </div>
         </section>
 
@@ -289,7 +298,8 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
         <section class="card" id="sec-condicoes">
           <h2><i class="fas fa-file-contract"></i>Condições<span class="passo">Passo 3</span></h2>
           <div class="grade">
-            <div><label class="lbl">Validade (dias)</label><input class="inp" name="validade" type="number" min="0" value="0" oninput="atualizar()"></div>
+            <div><label class="lbl">Validade (dias)</label><input class="inp" name="validade" type="number" min="0" value="0" oninput="atualizar()">
+              <div style="display:flex;gap:6px;margin-top:8px">${[0,7,15,30].map(n=>`<button type="button" class="sugestao" style="flex:1;padding:7px 4px" onclick="document.querySelector('[name=validade]').value=${n};atualizar()">${n===0?'Sem':n+' dias'}</button>`).join('')}</div></div>
             <div><label class="lbl">Prazo do serviço</label>
               <input class="inp" name="prazo" placeholder="Escolha ou escreva o prazo" autocomplete="off"
                 onfocus="mostrarSugestoes('sug-prazo')" onblur="esconderSugestoes('sug-prazo')" oninput="atualizar()">
@@ -298,7 +308,8 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
               <select class="inp" name="pagamento" onchange="atualizar()">
                 <option value="" selected>Selecione</option><option>Pix</option><option>Dinheiro</option><option>Cartão de crédito</option>
                 <option>Pix ou dinheiro</option><option>A combinar</option>
-              </select></div>
+              </select>
+              <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${['Pix','Dinheiro','Cartão de crédito','A combinar'].map(n=>`<button type="button" class="sugestao" style="flex:1;padding:7px 10px" onclick="document.querySelector('[name=pagamento]').value='${n}';atualizar()">${n}</button>`).join('')}</div></div>
             <div class="inteira"><label class="lbl">Observações</label>
               <textarea class="inp" name="obs" rows="3" placeholder="Ex: Material incluso. Garantia de 90 dias do serviço." oninput="atualizar()"></textarea></div>
           </div>
@@ -542,8 +553,11 @@ function usarSugestaoTitulo(texto){
   atualizar();
 }
 function marcarSugestoesTitulo(){
-  const partes=(document.querySelector('[name="titulo"]')?.value||'').split(' + ').map(x=>x.trim());
+  const partes=(document.querySelector('[name="titulo"]')?.value||'').split(' + ').map(x=>x.trim()).filter(Boolean);
   $$('#sug-titulo .sugestao').forEach(b=>b.classList.toggle('marcada',partes.includes(b.textContent.trim())));
+  const box=$('#titulo-selecionados'); if(!box)return;
+  box.style.display=partes.length?'flex':'none';
+  box.innerHTML=partes.map(x=>`<span style="display:inline-flex;align-items:center;gap:7px;background:var(--acento);color:#fff;font-size:12.5px;font-weight:800;border-radius:999px;padding:8px 8px 8px 14px">${esc(x)}<button type="button" onclick="usarSugestaoTitulo('${x.replace(/'/g,"\\'")}')" aria-label="Remover" style="background:rgba(255,255,255,.25);border:none;color:#fff;width:20px;height:20px;border-radius:50%;cursor:pointer;font-size:11px;line-height:1">✕</button></span>`).join('');
 }
 function usarSugestaoItem(btn,texto){
   const it=btn.closest('.item');
@@ -572,19 +586,27 @@ function addItem(desc='',qtd=0,valor=''){
   const div=document.createElement('div');
   div.className='item';
   div.innerHTML=`
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+      <span class="item-numero" style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acento)">Item</span>
+      <span style="display:flex;gap:2px">
+        <button style="background:none;border:none;color:var(--acento);font-size:15px;cursor:pointer;padding:5px" onclick="salvarNoCatalogo(this)" title="Salvar nos meus preços" aria-label="Salvar nos meus preços"><i class="fas fa-bookmark"></i></button>
+        <button style="background:none;border:none;color:#F87171;font-size:15px;cursor:pointer;padding:5px" onclick="this.closest('.item').remove();atualizar()" aria-label="Apagar item"><i class="fas fa-trash"></i></button>
+      </span>
+    </div>
     <input class="inp item-desc" placeholder="Escolha ou escreva o item" value="${esc(desc)}" autocomplete="off"
       oninput="atualizar()" onfocus="this.closest('.item').querySelector('.sugestoes').classList.add('aberta')"
       onblur="setTimeout(()=>this.closest('.item')?.querySelector('.sugestoes')?.classList.remove('aberta'),180)">
     <div class="sugestoes">${SUGESTOES_ITEM.map(x=>`<button type="button" class="sugestao" onclick="usarSugestaoItem(this,'${x}')">${x}</button>`).join('')}</div>
     <div class="grid">
-      <input class="inp item-qtd" type="number" min="0" step="any" value="${qtd}" oninput="atualizar()" aria-label="Quantidade">
-      <input class="inp item-valor" inputmode="decimal" placeholder="Valor R$ 0,00" value="${esc(valor)}" oninput="atualizar()" aria-label="Valor">
-      <span style="display:flex;gap:2px">
-        <button style="background:none;border:none;color:var(--acento);font-size:16px;cursor:pointer;padding:6px" onclick="salvarNoCatalogo(this)" title="Salvar nos meus preços" aria-label="Salvar nos meus preços"><i class="fas fa-bookmark"></i></button>
-        <button style="background:none;border:none;color:#F87171;font-size:16px;cursor:pointer;padding:6px" onclick="this.closest('.item').remove();atualizar()" aria-label="Apagar item"><i class="fas fa-trash"></i></button>
-      </span>
-    </div>
-    <p style="text-align:right;font-size:12px;font-weight:700;color:var(--muted);margin:10px 2px 0">Subtotal: <span class="item-sub" style="color:var(--acento)">R$ 0,00</span></p>`;
+      <div><label class="lbl">Quantidade</label>
+        <input class="inp item-qtd" type="number" min="0" step="any" value="${qtd}" oninput="atualizar()" aria-label="Quantidade"></div>
+      <div><label class="lbl">Valor unitário (R$)</label>
+        <input class="inp item-valor" inputmode="decimal" placeholder="0,00" value="${esc(valor)}" oninput="atualizar()" aria-label="Valor unitário"></div>
+      <div style="text-align:right;padding-bottom:12px">
+        <label class="lbl">Subtotal</label>
+        <span class="item-sub" style="font-size:16px;font-weight:800;color:var(--acento)">R$ 0,00</span>
+      </div>
+    </div>`;
   $('#itens').appendChild(div);
   return div;
 }
@@ -704,7 +726,7 @@ function docHTML(d,numero,largura){
       </div>
       <div style="display:grid;gap:6px;font-size:13.5px">
         <div style="display:flex;justify-content:space-between;color:#64748B"><span>Subtotal</span><span>${moeda(d.subtotal)}</span></div>
-        ${d.desconto>0?`<div style="display:flex;justify-content:space-between;color:#64748B"><span>Desconto</span><span>− ${moeda(d.desconto)}</span></div>`:''}
+        ${(d.desconto>0||parseValor(c.desconto)>0)?`<div style="display:flex;justify-content:space-between;color:#DC2626;font-weight:700"><span>Desconto</span><span>− ${moeda(d.desconto)}</span></div>`:''}
         <div style="background:${cor};color:#fff;border-radius:16px;padding:15px 18px;display:flex;justify-content:space-between;align-items:center;margin-top:6px">
           <span style="font-weight:800;letter-spacing:.06em;font-size:13px">TOTAL</span>
           <span style="font-size:${totalPx}px;font-weight:800;letter-spacing:-.02em">${moeda(d.total)}</span>
@@ -723,11 +745,16 @@ function numeroAtual(){
 }
 function atualizar(){
   const d=coletar();
-  $$('.item').forEach(it=>{
+  $$('.item').forEach((it,i)=>{
     const q=parseValor(it.querySelector('.item-qtd').value)||0;
     const v=parseValor(it.querySelector('.item-valor').value);
     it.querySelector('.item-sub').textContent=moeda(q*v);
+    const num=it.querySelector('.item-numero'); if(num)num.textContent='Item '+(i+1);
   });
+  const rs=$('#resumo-subtotal'),rd=$('#resumo-desconto'),rt=$('#resumo-total');
+  if(rs)rs.textContent=moeda(d.subtotal);
+  if(rd)rd.textContent='− '+moeda(d.desconto);
+  if(rt)rt.textContent=moeda(d.total);
   $('#barra-total').textContent=moeda(d.total);
   $('#barra-rotulo').textContent=d.campos.tipo==='recibo'?'Valor do recibo':'Total do orçamento';
   $('#total-entrada').textContent=d.entrada>0?`Entrada de ${d.entradaPct}%: ${moeda(d.entrada)}`:'';
