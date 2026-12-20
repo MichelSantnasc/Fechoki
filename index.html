@@ -164,6 +164,22 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
 </head>
 <body data-tipo="orcamento" data-modo="claro">
 <div id="toast"></div>
+<div id="tela-login" style="display:none;position:fixed;inset:0;z-index:1200;background:var(--bg);overflow:auto">
+  <div style="max-width:440px;margin:0 auto;padding:56px 22px 40px;text-align:center">
+    <p class="logo" style="font-size:44px;margin:0">Fecho<span style="color:var(--esmeralda)">ki</span></p>
+    <p style="color:var(--muted);font-size:15px;margin:10px 0 34px">Orçamento e recibo no WhatsApp, sem complicação.</p>
+    <div class="card" style="text-align:left;padding:22px">
+      <p style="font-weight:800;font-size:17px;margin:0 0 6px"><i class="fab fa-google" style="color:var(--esmeralda)"></i> Entrar com Google</p>
+      <p style="color:var(--muted);font-size:13.5px;line-height:1.55;margin:0 0 16px">Seus orçamentos, recibos e fotos ficam <b>armazenados no seu Google Drive</b>, numa pasta que só o Fechoki enxerga. Trocou de celular, entrou com o mesmo Google, tá tudo lá.</p>
+      <button class="btn btn-primario" style="width:100%" onclick="entrarGoogleDaTela()"><i class="fab fa-google"></i> Entrar com Google e salvar</button>
+    </div>
+    <div class="card" style="text-align:left;padding:22px;margin-top:14px">
+      <p style="font-weight:800;font-size:17px;margin:0 0 6px">Entrar sem login</p>
+      <p style="color:var(--muted);font-size:13.5px;line-height:1.55;margin:0 0 16px">Usa o app direto, <b>sem salvar nada na nuvem</b>. Os dados ficam só neste aparelho: se trocar ou perder o celular, perde os orçamentos. Dá pra entrar com Google depois, nos Ajustes.</p>
+      <button class="btn btn-suave" style="width:100%" onclick="entrarSemLogin()">Continuar sem login</button>
+    </div>
+  </div>
+</div>
 <div id="loading"><div class="text-center"><div class="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-700 mx-auto mb-4"></div><p class="font-bold text-emerald-900">Gerando PDF...</p></div></div>
 
 <header class="appbar">
@@ -1225,6 +1241,16 @@ function googleStatus(txt,conectado){
   $('#btn-google')?.classList.toggle('hidden',!!conectado);
   $('#btn-google-sair')?.classList.toggle('hidden',!conectado);
 }
+function fecharTelaLogin(){
+  try{localStorage.setItem('fechoki-entrada','1');}catch(e){}
+  $('#tela-login').style.display='none';
+}
+function entrarSemLogin(){fecharTelaLogin();}
+function entrarGoogleDaTela(){fecharTelaLogin();entrarGoogle();}
+function mostrarTelaLoginSePreciso(){
+  let ja=false;try{ja=!!localStorage.getItem('fechoki-entrada');}catch(e){}
+  if(!ja)$('#tela-login').style.display='block';
+}
 function entrarGoogle(){
   if(!window.google||!google.accounts){showToast('Google ainda carregando. Tenta de novo em segundos.');return;}
   const cliente=google.accounts.oauth2.initTokenClient({
@@ -1318,7 +1344,7 @@ function importarBackup(e){
       if(!db||!Array.isArray(db.orcamentos))throw new Error('formato');
       gravarDB(db);
       logoProf=db.logo||'';assinatura=db.assinatura||'';
-      mostrarLogo();mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();mostrarValidade=!!lerDB().mostrarValidade;pintarToggleVal();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
+      mostrarLogo();mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();mostrarValidade=!!lerDB().mostrarValidade;pintarToggleVal();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();mostrarTelaLoginSePreciso();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
       showToast('Backup restaurado.');
     }catch(err){showToast('Arquivo de backup inválido.');}
   };
@@ -1608,7 +1634,7 @@ function initPWA(){
   initAssinatura();
   setModo(db.modo||'auto');
   if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if((lerDB().modo||'auto')==='auto')setModo('auto');});
-  mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();mostrarValidade=!!lerDB().mostrarValidade;pintarToggleVal();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
+  mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();mostrarValidade=!!lerDB().mostrarValidade;pintarToggleVal();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();mostrarTelaLoginSePreciso();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
   showView('inicio');
 })();
 </script>
