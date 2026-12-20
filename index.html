@@ -106,6 +106,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
 .st-pendente{background:#FEF3C7;color:#92400E;}
 .st-aprovado{background:#D1FAE5;color:#065F46;}
 .st-pago{background:#059669;color:#fff;}
+.st-concluido{background:#2563EB;color:#fff;}
 .st-recusado{background:#FEE2E2;color:#991B1B;}
 .filtro-chip{font-size:12px;font-weight:800;border-radius:999px;padding:8px 15px;background:color-mix(in srgb,var(--muted) 12%,transparent);color:var(--muted);border:none;cursor:pointer;white-space:nowrap;}
 .filtro-chip.ativo{background:var(--ink);color:var(--bg);}
@@ -400,6 +401,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
       <button class="filtro-chip ativo" data-filtro="todos" onclick="setFiltro('todos')">Todos</button>
       <button class="filtro-chip" data-filtro="pendente" onclick="setFiltro('pendente')">Aguardando</button>
       <button class="filtro-chip" data-filtro="aprovado" onclick="setFiltro('aprovado')">Aprovados</button>
+      <button class="filtro-chip" data-filtro="concluido" onclick="setFiltro('concluido')">Concluídos</button>
       <button class="filtro-chip" data-filtro="pago" onclick="setFiltro('pago')">Pagos</button>
       <button class="filtro-chip" data-filtro="recusado" onclick="setFiltro('recusado')">Recusados</button>
     </div>
@@ -1199,8 +1201,8 @@ function apagarOrcamento(id){
 function ciclarStatus(id){
   const db=lerDB(),orc=db.orcamentos.find(o=>o.id===id);
   if(!orc)return;
-  const ordem=['pendente','aprovado','pago','recusado'];
-  orc.status=ordem[(ordem.indexOf(orc.status||'pendente')+1)%4];
+  const ordem=['pendente','aprovado','concluido','pago','recusado'];
+  orc.status=ordem[(ordem.indexOf(orc.status||'pendente')+1)%ordem.length];
   gravarDB(db);renderHistorico();renderRecentes();atualizarHero();
   showToast(`Nº ${orc.numero}: ${orc.status}.`);
 }
