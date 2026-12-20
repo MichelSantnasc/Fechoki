@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>OrçaFácil — Orçamento e recibo no WhatsApp</title>
+<title>Fechoki — Orçamento e recibo no WhatsApp</title>
 <meta name="description" content="Monte orçamentos profissionais, gere o PDF e envie o resumo pro cliente no WhatsApp. Grátis, sem cadastro: os dados ficam só no seu aparelho.">
 <meta name="theme-color" content="#0F172A">
 <meta property="og:type" content="website">
-<meta property="og:title" content="OrçaFácil — Orçamento e recibo no WhatsApp">
+<meta property="og:title" content="Fechoki — Orçamento e recibo no WhatsApp">
 <meta property="og:description" content="Monte orçamentos profissionais, gere o PDF e envie o resumo pro cliente no WhatsApp. Grátis, sem cadastro.">
 <meta property="og:url" content="https://michelsantnasc.github.io/OrcaFacil/">
 <meta name="twitter:card" content="summary">
@@ -16,7 +16,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="OrçaFácil">
+<meta name="apple-mobile-web-app-title" content="Fechoki">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23059669'/%3E%3Ctext x='50' y='70' font-size='58' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3EO%3C/text%3E%3C/svg%3E">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -154,7 +154,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
 
 <header class="appbar">
   <div class="appbar-inner">
-    <div class="logo" style="font-size:27px">Orça<span>Fácil</span></div>
+    <div class="logo" style="font-size:27px">Fecho<span>ki</span></div>
     <button id="btn-tema" onclick="ciclarModo()" aria-label="Trocar tema" title="Tema: automático"
       style="width:44px;height:44px;border-radius:16px;border:1px solid var(--line);background:var(--surface);
       color:var(--muted);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:var(--sombra)">
@@ -168,7 +168,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
   <!-- ===== INÍCIO ===== -->
   <section class="view ativa" id="view-inicio">
     <h1 class="titulo" id="saudacao">Olá!</h1>
-    <p class="sub">Seu dinheiro organizado, sem complicação.</p>
+    <p class="sub">Orçamento e recibo no WhatsApp, sem complicação.</p>
 
     <div class="hero">
       <div style="position:relative;z-index:1">
@@ -222,7 +222,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
     <div id="lista-recentes" style="display:grid;gap:10px"></div>
 
     <p style="text-align:center;color:var(--muted);font-size:12px;margin-top:30px">
-      OrçaFácil · feito por <a href="https://www.instagram.com/michelsantnasc/" target="_blank" style="color:var(--esmeralda);font-weight:800;text-decoration:none">Santnasc</a>
+      Fechoki · feito por <a href="https://www.instagram.com/michelsantnasc/" target="_blank" style="color:var(--esmeralda);font-weight:800;text-decoration:none">Santnasc</a>
       · seus dados ficam só neste aparelho
     </p>
   </section>
@@ -383,8 +383,8 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
 
       <section class="card hidden" id="card-instalar">
         <h2><i class="fas fa-mobile-screen-button"></i>Instalar o app</h2>
-        <p style="color:var(--muted);font-size:13px;margin:-8px 0 14px">Coloque o OrçaFácil na tela inicial: abre igual app, sem barra do navegador, e funciona sem internet.</p>
-        <button class="btn btn-primario" style="width:100%" id="btn-instalar" onclick="instalarApp()"><i class="fas fa-download"></i> Instalar OrçaFácil</button>
+        <p style="color:var(--muted);font-size:13px;margin:-8px 0 14px">Coloque o Fechoki na tela inicial: abre igual app, sem barra do navegador, e funciona sem internet.</p>
+        <button class="btn btn-primario" style="width:100%" id="btn-instalar" onclick="instalarApp()"><i class="fas fa-download"></i> Instalar Fechoki</button>
         <p class="hidden" id="instalar-ios" style="color:var(--muted);font-size:13px;margin:12px 0 0">No iPhone: toque em <b>Compartilhar</b> no Safari e depois em <b>Adicionar à Tela de Início</b>.</p>
       </section>
       <section class="card">
@@ -613,7 +613,7 @@ function docHTML(d,numero,largura){
     <div style="height:4px;background:${cor};border-radius:99px;margin:${compacto?16:20}px ${pad}px 0"></div>`;
   const rodape=`
     <div style="margin:30px ${pad}px 0;padding:14px 0 24px;border-top:1px solid #F1F5F9;display:flex;justify-content:space-between;gap:12px">
-      <p style="font-size:11px;color:#94A3B8;margin:0">Gerado com <b style="color:${cor}">OrçaFácil</b></p>
+      <p style="font-size:11px;color:#94A3B8;margin:0">Gerado com <b style="color:${cor}">Fechoki</b></p>
       <p style="font-size:11px;color:#94A3B8;margin:0">${esc(c.prof_nome||'')} · Nº ${String(numero).padStart(4,'0')}</p>
     </div>`;
 
@@ -939,7 +939,7 @@ function exportarBackup(){
   const blob=new Blob([JSON.stringify(lerDB(),null,2)],{type:'application/json'});
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
-  a.download=`orcafacil-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.download=`fechoki-backup-${new Date().toISOString().slice(0,10)}.json`;
   a.click();URL.revokeObjectURL(a.href);
   showToast('Backup baixado.');
 }
@@ -1202,7 +1202,7 @@ window.addEventListener('beforeinstallprompt',e=>{
 window.addEventListener('appinstalled',()=>{
   promptInstalar=null;
   $('#card-instalar').classList.add('hidden');
-  showToast('OrçaFácil instalado. Procure o ícone na tela inicial.');
+  showToast('Fechoki instalado. Procure o ícone na tela inicial.');
 });
 async function instalarApp(){
   if(!promptInstalar){
