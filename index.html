@@ -461,6 +461,11 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
         <p style="color:var(--muted);font-size:12px;margin:10px 0 0">Desenhe com o dedo ou o mouse. Aparece no fim do documento.</p>
       </section>
 
+      <section class="card">
+        <h2><i class="fas fa-bookmark"></i>Serviços e preços favoritos</h2>
+        <p style="color:var(--muted);font-size:13px;margin:-8px 0 14px">Salve um item pelo marcador no orçamento e ele aparece aqui e no Criar, pronto pra adicionar com um toque.</p>
+        <div id="catalogo-ajustes" style="display:grid;gap:8px"></div>
+      </section>
       <section class="card hidden" id="card-instalar">
         <h2><i class="fas fa-mobile-screen-button"></i>Instalar o app</h2>
         <p style="color:var(--muted);font-size:13px;margin:-8px 0 14px">Coloque o Fechoki na tela inicial: abre igual app, sem barra do navegador, e funciona sem internet.</p>
@@ -1201,6 +1206,15 @@ function ciclarStatus(id){
 }
 
 /* ===== catálogo, duplicar, recibo, cobrança, backup ===== */
+function renderCatalogoAjustes(){
+  const cat=lerDB().catalogo||[];
+  const el=$('#catalogo-ajustes'); if(!el)return;
+  el.innerHTML=cat.length?cat.map((c,i)=>`<div style="display:flex;align-items:center;gap:12px;background:color-mix(in srgb,var(--muted) 6%,transparent);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px">
+    <p style="flex:1;min-width:0;font-weight:700;font-size:14px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.desc)}</p>
+    <b style="font-size:14px">${moeda(c.valor)}</b>
+    <button onclick="removerDoCatalogo(${i})" aria-label="Remover" style="background:none;border:none;color:#DC2626;cursor:pointer;padding:4px"><i class="fas fa-trash"></i></button>
+  </div>`).join(''):'<p style="color:var(--muted);font-size:13.5px;margin:0">Nenhum preço favorito ainda.</p>';
+}
 function renderCatalogo(){
   const db=lerDB(),cat=db.catalogo||[];
   $('#catalogo').style.display=cat.length?'block':'none';
@@ -1217,7 +1231,7 @@ function salvarNoCatalogo(btn){
   if(!desc||valor<=0){showToast('Preencha descrição e valor pra salvar o preço.');return;}
   const db=lerDB();db.catalogo=db.catalogo||[];
   if(db.catalogo.some(c=>c.desc.toLowerCase()===desc.toLowerCase())){showToast('Esse preço já está no catálogo.');return;}
-  db.catalogo.push({desc,valor});gravarDB(db);renderCatalogo();
+  db.catalogo.push({desc,valor});gravarDB(db);renderCatalogo();renderCatalogoAjustes();
   showToast('Salvo em Meus preços.');
 }
 function usarDoCatalogo(i){
@@ -1229,7 +1243,7 @@ function usarDoCatalogo(i){
   atualizar();
 }
 function removerDoCatalogo(i){
-  const db=lerDB();db.catalogo.splice(i,1);gravarDB(db);renderCatalogo();
+  const db=lerDB();db.catalogo.splice(i,1);gravarDB(db);renderCatalogo();renderCatalogoAjustes();
 }
 function duplicarOrcamento(id){
   const orc=lerDB().orcamentos.find(o=>o.id===id);
@@ -1744,7 +1758,7 @@ function initPWA(){
   initAssinatura();
   setModo(db.modo||'auto');
   if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if((lerDB().modo||'auto')==='auto')setModo('auto');});
-  mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();mostrarValidade=!!lerDB().mostrarValidade;pintarToggleVal();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();mostrarTelaLoginSePreciso();restaurarGoogle();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
+  mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();mostrarValidade=!!lerDB().mostrarValidade;pintarToggleVal();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();mostrarTelaLoginSePreciso();restaurarGoogle();renderCatalogoAjustes();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
   showView('inicio');
 })();
 </script>
