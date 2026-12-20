@@ -147,7 +147,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
 .item{background:color-mix(in srgb,var(--muted) 5%,transparent);border:1.5px solid var(--line);border-radius:18px;padding:16px;}
 .barra-acoes{position:sticky;bottom:104px;z-index:50;background:color-mix(in srgb,var(--surface) 94%,transparent);
   backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:24px;box-shadow:0 20px 44px rgba(15,23,42,.16);padding:14px;}
-@media(min-width:1024px){.barra-acoes{bottom:20px;}}
+@media(min-width:1024px){.barra-acoes{display:none;}}
 .doc{background:#fff;color:#1F2937;}
 #modal-prev{position:fixed;inset:0;background:rgba(2,6,23,.7);display:none;z-index:900;overflow-y:auto;padding:16px 12px 110px;}
 #toast{position:fixed;left:50%;bottom:118px;transform:translateX(-50%) translateY(16px);background:#0F172A;color:#fff;
@@ -297,8 +297,8 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
         <section class="card" id="sec-condicoes">
           <h2><i class="fas fa-file-contract"></i>Condições<span class="passo">Passo 3</span></h2>
           <div class="grade">
-            <div><label class="lbl">Validade (dias)</label><input class="inp" name="validade" type="number" min="0" value="0" oninput="atualizar()">
-              <div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="chip-rapido" onclick="document.querySelector('[name=validade]').value=0;atualizar()">Sem</button><button type="button" class="chip-rapido" onclick="document.querySelector('[name=validade]').value=7;atualizar()">7 dias</button><button type="button" class="chip-rapido" onclick="document.querySelector('[name=validade]').value=15;atualizar()">15 dias</button><button type="button" class="chip-rapido" onclick="document.querySelector('[name=validade]').value=30;atualizar()">30 dias</button></div></div>
+            <div><label class="lbl">Validade (dias)</label><input class="inp" name="validade" type="number" min="0" value="0" autocomplete="off" onfocus="mostrarSugestoes('sug-validade')" onblur="esconderSugestoes('sug-validade')" oninput="atualizar()">
+              <div class="sugestoes" id="sug-validade"></div></div>
             <div><label class="lbl">Prazo do serviço</label>
               <input class="inp" name="prazo" placeholder="Escolha ou escreva o prazo" autocomplete="off"
                 onfocus="mostrarSugestoes('sug-prazo')" onblur="esconderSugestoes('sug-prazo')" oninput="atualizar()">
@@ -307,19 +307,13 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
               <select class="inp" name="pagamento" onchange="atualizar()">
                 <option value="" selected>Selecione</option><option>Pix</option><option>Dinheiro</option><option>Cartão de crédito</option>
                 <option>Pix ou dinheiro</option><option>A combinar</option>
-              </select>
-              <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="chip-rapido" onclick="document.querySelector('[name=pagamento]').value='Pix';atualizar()">Pix</button><button type="button" class="chip-rapido" onclick="document.querySelector('[name=pagamento]').value='Dinheiro';atualizar()">Dinheiro</button><button type="button" class="chip-rapido" onclick="document.querySelector('[name=pagamento]').value='Cartão de crédito';atualizar()">Cartão de crédito</button><button type="button" class="chip-rapido" onclick="document.querySelector('[name=pagamento]').value='A combinar';atualizar()">A combinar</button></div></div>
+              </select></div>
             <div class="inteira"><label class="lbl">Observações</label>
               <textarea class="inp" name="obs" rows="3" placeholder="Ex: Material incluso. Garantia de 90 dias do serviço." oninput="atualizar()"></textarea></div>
           </div>
         </section>
 
         <div class="barra-acoes">
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:0 4px 12px">
-            <span id="barra-rotulo" style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)">Total do orçamento</span>
-            <span id="barra-total" style="font-size:26px;font-weight:800;letter-spacing:-.02em">R$ 0,00</span>
-          </div>
-          <p id="total-entrada" style="text-align:right;font-size:12px;font-weight:700;color:var(--acento);margin:-6px 4px 10px"></p>
           <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px">
             <button class="btn btn-neutro" onclick="abrirPreview()"><i class="fas fa-eye"></i> Ver</button>
             <button class="btn btn-zap" onclick="abrirEnviar()"><i class="fas fa-paper-plane"></i> Enviar</button>
@@ -330,6 +324,10 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
       <div class="previa-pc">
         <p class="lbl" style="margin-bottom:10px">Pré-visualização do documento</p>
         <div id="doc-pc" class="doc" style="border-radius:20px;overflow:hidden;box-shadow:0 18px 44px rgba(15,23,42,.14);border:1px solid var(--line)"></div>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px;margin-top:14px">
+          <button class="btn btn-neutro" onclick="abrirPreview()"><i class="fas fa-eye"></i> Ver</button>
+          <button class="btn btn-zap" onclick="abrirEnviar()"><i class="fas fa-paper-plane"></i> Enviar</button>
+        </div>
       </div>
     </div>
   </section>
@@ -570,6 +568,15 @@ function usarSugestaoPrazo(texto){
   document.querySelector('[name="prazo"]').value=texto;
   atualizar();
 }
+function usarSugestaoValidade(n){
+  document.querySelector('[name="validade"]').value=n;
+  atualizar();
+}
+function renderSugestoesValidade(){
+  const el=$('#sug-validade'); if(!el)return;
+  el.innerHTML=[[0,'Sem validade'],[7,'7 dias'],[15,'15 dias'],[30,'30 dias'],[60,'60 dias']]
+    .map(([n,t])=>`<button type="button" class="sugestao" onclick="usarSugestaoValidade(${n})">${t}</button>`).join('');
+}
 function renderSugestoesPrazo(){
   const el=$('#sug-prazo'); if(!el)return;
   el.innerHTML=SUGESTOES_PRAZO.map(x=>
@@ -750,9 +757,6 @@ function atualizar(){
     it.querySelector('.item-sub').textContent=moeda(q*v);
     const num=it.querySelector('.item-numero'); if(num)num.textContent='Item '+(i+1);
   });
-  $('#barra-total').textContent=moeda(d.total);
-  $('#barra-rotulo').textContent=d.campos.tipo==='recibo'?'Valor do recibo':'Total do orçamento';
-  $('#total-entrada').textContent=d.entrada>0?`Entrada de ${d.entradaPct}%: ${moeda(d.entrada)}`:'';
   const num=numeroAtual();
   $('#doc-pc').innerHTML=docHTML(d,num,460);
   $('#doc-mobile').innerHTML=docHTML(d,num,Math.min(window.innerWidth-24,640));
@@ -999,7 +1003,7 @@ function importarBackup(e){
       if(!db||!Array.isArray(db.orcamentos))throw new Error('formato');
       gravarDB(db);
       logoProf=db.logo||'';assinatura=db.assinatura||'';
-      mostrarLogo();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
+      mostrarLogo();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();renderSugestoesValidade();atualizar();initPWA();
       showToast('Backup restaurado.');
     }catch(err){showToast('Arquivo de backup inválido.');}
   };
@@ -1287,7 +1291,7 @@ function initPWA(){
   initAssinatura();
   setModo(db.modo||'auto');
   if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if((lerDB().modo||'auto')==='auto')setModo('auto');});
-  atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
+  atualizarHero();renderRecentes();renderHistorico();renderCatalogo();renderSugestoesTitulo();renderSugestoesPrazo();renderSugestoesValidade();atualizar();initPWA();
   showView('inicio');
 })();
 </script>
