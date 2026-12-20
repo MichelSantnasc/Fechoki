@@ -1263,6 +1263,7 @@ function clienteGoogle(silencioso){
         return;
       }
       googleToken=resp.access_token;
+      try{sessionStorage.setItem('fechoki-token',JSON.stringify({t:googleToken,exp:Date.now()+((resp.expires_in||3600)-120)*1000}));}catch(e){}
       try{
         const u=await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+googleToken}})).json();
         if(u.email)localStorage.setItem('fechoki-google',u.email);
@@ -1288,7 +1289,7 @@ function entrarGoogle(){
 }
 function sairGoogle(){
   if(googleToken&&window.google)google.accounts.oauth2.revoke(googleToken,()=>{});
-  googleToken=null;googleArquivoId=null;try{localStorage.removeItem('fechoki-google');}catch(e){}
+  googleToken=null;googleArquivoId=null;try{localStorage.removeItem('fechoki-google');sessionStorage.removeItem('fechoki-token');}catch(e){}
   googleStatus('Não conectado.',false);
   showToast('Saiu da conta Google. Dados seguem neste aparelho.');
 }
@@ -1370,7 +1371,12 @@ function importarBackup(e){
   if(googleSalvo){
     googleStatus('Conectado como '+googleSalvo+' · toque pra reconectar e sincronizar.',false);
     $('#btn-google').innerHTML='<i class="fab fa-google"></i> Reconectar e sincronizar';
-    reconectarSilencioso();
+    const tokenSalvo=(()=>{try{return JSON.parse(sessionStorage.getItem('fechoki-token'));}catch(e){return null;}})();
+    if(tokenSalvo&&tokenSalvo.exp>Date.now()){
+      googleToken=tokenSalvo.t;
+      googleStatus('Conectado como '+googleSalvo+' · salvo no seu Drive ✓',true);
+      sincronizarGoogle(true);
+    }else reconectarSilencioso();
   }renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
       showToast('Backup restaurado.');
     }catch(err){showToast('Arquivo de backup inválido.');}
