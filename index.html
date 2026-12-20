@@ -1343,6 +1343,19 @@ function clienteGoogle(silencioso){
     }
   });
 }
+let syncAutomaticoLigado=false;
+function ligarSyncAutomatico(){
+  if(syncAutomaticoLigado)return;
+  syncAutomaticoLigado=true;
+  const sincronizarSeConectado=()=>{
+    if(googleToken)sincronizarGoogle(true);
+    else reconectarSilencioso();
+  };
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sincronizarSeConectado();});
+  window.addEventListener('online',sincronizarSeConectado);
+  window.addEventListener('focus',sincronizarSeConectado);
+  setInterval(()=>{if(googleToken&&!document.hidden)sincronizarGoogle(true);},90000);
+}
 function restaurarGoogle(){
   const googleSalvo=(()=>{try{return localStorage.getItem('fechoki-google');}catch(e){return null;}})();
   if(googleSalvo){
@@ -1779,7 +1792,7 @@ function initPWA(){
   initAssinatura();
   setModo(db.modo||'auto');
   if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if((lerDB().modo||'auto')==='auto')setModo('auto');});
-  mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();mostrarValidade=!!lerDB().mostrarValidade;pintarToggleVal();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();mostrarTelaLoginSePreciso();restaurarGoogle();renderCatalogoAjustes();mostrarTamanhoDados();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
+  mostrarQR=!!lerDB().mostrarQR;pintarToggleQR();mostrarPag=!!lerDB().mostrarPag;pintarTogglePag();mostrarValidade=!!lerDB().mostrarValidade;pintarToggleVal();renderParados();atualizarHero();renderRecentes();renderHistorico();renderCatalogo();mostrarTelaLoginSePreciso();restaurarGoogle();ligarSyncAutomatico();renderCatalogoAjustes();mostrarTamanhoDados();renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
   showView('inicio');
 })();
 </script>
