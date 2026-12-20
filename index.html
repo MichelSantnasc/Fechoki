@@ -1362,12 +1362,12 @@ function baixarPDF(){
   const orc=salvarNoHistorico();
   atualizar();
   const d=coletar();
-  const largura=Math.min(794,document.documentElement.clientWidth);
+  const largura=794;
   const holder=document.createElement('div');
   holder.style.cssText='position:fixed;left:0;top:0;background:#fff;z-index:900;pointer-events:none;';
   const folha=document.createElement('div');
   folha.className='doc';
-  folha.style.cssText=`width:${largura}px;min-height:${Math.round(largura*1.40)}px;margin:0;box-sizing:border-box;background:#fff;`;
+  folha.style.cssText=`width:${largura}px;height:1122px;overflow:hidden;margin:0;box-sizing:border-box;background:#fff;`;
   folha.innerHTML=docHTML(d,orc.numero,largura);
   holder.appendChild(folha);
   document.body.appendChild(holder);
@@ -1377,9 +1377,9 @@ function baixarPDF(){
     margin:0,
     filename:`${d.campos.tipo==='recibo'?'Recibo':'Orcamento'}_${orc.numero}_${(d.campos.cli_nome||'cliente').replace(/\s+/g,'_')}.pdf`,
     image:{type:'jpeg',quality:0.98},
-    html2canvas:{scale:3,useCORS:true},
+    html2canvas:{scale:2,useCORS:true,windowWidth:1200},
     jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
-    pagebreak:{mode:['css','legacy']}
+    pagebreak:{mode:['avoid-all']}
   }).save()
     .then(()=>showToast('PDF baixado e salvo no histórico.'))
     .catch(()=>showToast('Não consegui gerar o PDF. Tente de novo.'))
