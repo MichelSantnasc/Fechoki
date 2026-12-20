@@ -1252,13 +1252,16 @@ function mostrarTelaLoginSePreciso(){
   let ja=false;try{ja=!!localStorage.getItem('fechoki-entrada');}catch(e){}
   if(!ja)$('#tela-login').style.display='block';
 }
-function entrarGoogle(){
-  if(!window.google||!google.accounts){showToast('Google ainda carregando. Tenta de novo em segundos.');return;}
-  const cliente=google.accounts.oauth2.initTokenClient({
+function clienteGoogle(silencioso){
+  return google.accounts.oauth2.initTokenClient({
     client_id:GOOGLE_CLIENT_ID,
     scope:'openid email profile https://www.googleapis.com/auth/drive.appdata',
+    hint:(()=>{try{return localStorage.getItem('fechoki-google')||'';}catch(e){return '';}})(),
     callback:async resp=>{
-      if(resp.error){showToast('Login cancelado.');return;}
+      if(resp.error){
+        if(!silencioso)showToast('Login cancelado.');
+        return;
+      }
       googleToken=resp.access_token;
       try{
         const u=await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+googleToken}})).json();
@@ -1268,7 +1271,20 @@ function entrarGoogle(){
       await sincronizarGoogle(true);
     }
   });
-  cliente.requestAccessToken();
+}
+function reconectarSilencioso(){
+  let salvo=null;try{salvo=localStorage.getItem('fechoki-google');}catch(e){}
+  if(!salvo||googleToken)return;
+  const tentar=()=>{
+    if(window.google&&google.accounts){
+      try{clienteGoogle(true).requestAccessToken({prompt:''});}catch(e){}
+    }else setTimeout(tentar,800);
+  };
+  setTimeout(tentar,600);
+}
+function entrarGoogle(){
+  if(!window.google||!google.accounts){showToast('Google ainda carregando. Tenta de novo em segundos.');return;}
+  clienteGoogle(false).requestAccessToken();
 }
 function sairGoogle(){
   if(googleToken&&window.google)google.accounts.oauth2.revoke(googleToken,()=>{});
@@ -1354,6 +1370,7 @@ function importarBackup(e){
   if(googleSalvo){
     googleStatus('Conectado como '+googleSalvo+' · toque pra reconectar e sincronizar.',false);
     $('#btn-google').innerHTML='<i class="fab fa-google"></i> Reconectar e sincronizar';
+    reconectarSilencioso();
   }renderSugestoesTitulo();renderSugestoesPrazo();atualizar();initPWA();
       showToast('Backup restaurado.');
     }catch(err){showToast('Arquivo de backup inválido.');}
