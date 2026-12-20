@@ -106,12 +106,16 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
 .st-recusado{background:#FEE2E2;color:#991B1B;}
 .filtro-chip{font-size:12px;font-weight:800;border-radius:999px;padding:8px 15px;background:color-mix(in srgb,var(--muted) 12%,transparent);color:var(--muted);border:none;cursor:pointer;white-space:nowrap;}
 .filtro-chip.ativo{background:var(--ink);color:var(--bg);}
-.sugestoes{display:none;gap:8px;flex-wrap:wrap;padding:10px 2px 2px;}
-.sugestoes::-webkit-scrollbar{display:none;}
-.sugestoes.aberta{display:flex;}
-.sugestao{flex-shrink:0;font-size:12.5px;font-weight:700;border-radius:999px;padding:8px 14px;
-  background:var(--acento-claro);color:var(--acento);border:1px solid color-mix(in srgb,var(--acento) 25%,transparent);cursor:pointer;}
-.sugestao:active{transform:scale(.96);}
+.sugestoes{display:none;margin-top:8px;background:var(--surface);border:1.5px solid var(--line);
+  border-radius:16px;padding:6px;box-shadow:0 16px 36px rgba(15,23,42,.12);max-height:264px;overflow-y:auto;}
+.sugestoes.aberta{display:grid;}
+.sugestao{font-size:14px;font-weight:600;text-align:left;border-radius:11px;padding:11px 14px;
+  background:transparent;color:var(--ink);border:none;cursor:pointer;width:100%;}
+.sugestao:hover{background:var(--acento-claro);}
+.sugestao.marcada{background:var(--acento-claro);color:var(--acento);font-weight:800;}
+.chip-rapido{flex:1;font-size:12.5px;font-weight:700;border-radius:999px;padding:8px 10px;
+  background:transparent;color:var(--muted);border:1.5px solid var(--line);cursor:pointer;}
+.chip-rapido:hover{border-color:var(--acento);color:var(--acento);}
 .avatar-cli{width:44px;height:44px;border-radius:16px;background:var(--esmeralda-claro);color:var(--esmeralda);font-weight:800;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
 .avatar-cli.recibo{background:var(--azul-claro);color:var(--azul);}
 .tema-btn{font-size:12px;font-weight:800;border-radius:999px;padding:8px 14px;border:none;cursor:pointer;background:transparent;color:var(--muted);}
@@ -294,7 +298,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
           <h2><i class="fas fa-file-contract"></i>Condições<span class="passo">Passo 3</span></h2>
           <div class="grade">
             <div><label class="lbl">Validade (dias)</label><input class="inp" name="validade" type="number" min="0" value="0" oninput="atualizar()">
-              <div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="sugestao" style="flex:1;padding:7px 4px" onclick="document.querySelector('[name=validade]').value=0;atualizar()">Sem</button><button type="button" class="sugestao" style="flex:1;padding:7px 4px" onclick="document.querySelector('[name=validade]').value=7;atualizar()">7 dias</button><button type="button" class="sugestao" style="flex:1;padding:7px 4px" onclick="document.querySelector('[name=validade]').value=15;atualizar()">15 dias</button><button type="button" class="sugestao" style="flex:1;padding:7px 4px" onclick="document.querySelector('[name=validade]').value=30;atualizar()">30 dias</button></div></div>
+              <div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="chip-rapido" onclick="document.querySelector('[name=validade]').value=0;atualizar()">Sem</button><button type="button" class="chip-rapido" onclick="document.querySelector('[name=validade]').value=7;atualizar()">7 dias</button><button type="button" class="chip-rapido" onclick="document.querySelector('[name=validade]').value=15;atualizar()">15 dias</button><button type="button" class="chip-rapido" onclick="document.querySelector('[name=validade]').value=30;atualizar()">30 dias</button></div></div>
             <div><label class="lbl">Prazo do serviço</label>
               <input class="inp" name="prazo" placeholder="Escolha ou escreva o prazo" autocomplete="off"
                 onfocus="mostrarSugestoes('sug-prazo')" onblur="esconderSugestoes('sug-prazo')" oninput="atualizar()">
@@ -304,7 +308,7 @@ body[data-tipo="recibo"] .nav-novo{background:linear-gradient(135deg,#1D4ED8,#3B
                 <option value="" selected>Selecione</option><option>Pix</option><option>Dinheiro</option><option>Cartão de crédito</option>
                 <option>Pix ou dinheiro</option><option>A combinar</option>
               </select>
-              <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="sugestao" style="flex:1;padding:7px 10px" onclick="document.querySelector('[name=pagamento]').value='Pix';atualizar()">Pix</button><button type="button" class="sugestao" style="flex:1;padding:7px 10px" onclick="document.querySelector('[name=pagamento]').value='Dinheiro';atualizar()">Dinheiro</button><button type="button" class="sugestao" style="flex:1;padding:7px 10px" onclick="document.querySelector('[name=pagamento]').value='Cartão de crédito';atualizar()">Cartão de crédito</button><button type="button" class="sugestao" style="flex:1;padding:7px 10px" onclick="document.querySelector('[name=pagamento]').value='A combinar';atualizar()">A combinar</button></div></div>
+              <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="chip-rapido" onclick="document.querySelector('[name=pagamento]').value='Pix';atualizar()">Pix</button><button type="button" class="chip-rapido" onclick="document.querySelector('[name=pagamento]').value='Dinheiro';atualizar()">Dinheiro</button><button type="button" class="chip-rapido" onclick="document.querySelector('[name=pagamento]').value='Cartão de crédito';atualizar()">Cartão de crédito</button><button type="button" class="chip-rapido" onclick="document.querySelector('[name=pagamento]').value='A combinar';atualizar()">A combinar</button></div></div>
             <div class="inteira"><label class="lbl">Observações</label>
               <textarea class="inp" name="obs" rows="3" placeholder="Ex: Material incluso. Garantia de 90 dias do serviço." oninput="atualizar()"></textarea></div>
           </div>
